@@ -35,8 +35,9 @@ create table if not exists public.albums (
 create table if not exists public.reviews (
   album_id    uuid not null references public.albums(id) on delete cascade,
   member      text not null references public.members(key),
-  score       numeric(3,1) not null
-              check (score >= 0 and score <= 10),
+  score       numeric(3,1)
+              check (score is null or (score >= 0 and score <= 10)),
+  heart       boolean not null default false,
   song        text check (char_length(song)   <= 200),
   review      text check (char_length(review) <= 4000),
   updated_at  timestamptz not null default now(),
@@ -128,20 +129,35 @@ set search_path = public, extensions as $$
   select public._pin_ok(p_member, p_pin);
 $$;
 
--- Post or update your own rating
+-- Post or update your own review: any mix of score, heart, song and words
 create or replace function public.save_review(
-  p_member text, p_pin text, p_album uuid, p_score numeric, p_song text, p_review text)
+  p_member text, p_pin text, p_album uuid, p_score numeric, p_heart boolean,
+  p_song text, p_review text)
 returns void language plpgsql security definer
 set search_path = public, extensions as $$
 begin
   if not public._pin_ok(p_member, p_pin) then raise exception 'bad pin'; end if;
-  insert into public.reviews (album_id, member, score, song, review, updated_at)
-  values (p_album, p_member, p_score,
+  if p_score is null and not coalesce(p_heart, false)
+     and nullif(trim(coalesce(p_song, '')), '') is null
+     and nullif(trim(coalesce(p_review, '')), '') is null then
+    raise exception 'empty review';
+  end if;
+  insert into public.reviews (album_id, member, score, heart, song, review, updated_at)
+  values (p_album, p_member, p_score, coalesce(p_heart, false),
           nullif(trim(coalesce(p_song, '')), ''),
           nullif(trim(coalesce(p_review, '')), ''), now())
   on conflict (album_id, member) do update
-    set score = excluded.score, song = excluded.song,
+    set score = excluded.score, heart = excluded.heart, song = excluded.song,
         review = excluded.review, updated_at = now();
+end $$;
+
+-- Remove your own review for an album
+create or replace function public.delete_review(p_member text, p_pin text, p_album uuid)
+returns void language plpgsql security definer
+set search_path = public, extensions as $$
+begin
+  if not public._pin_ok(p_member, p_pin) then raise exception 'bad pin'; end if;
+  delete from public.reviews where album_id = p_album and member = p_member;
 end $$;
 
 -- Set or remove your own profile picture
@@ -231,7 +247,8 @@ grant execute on function
   public.has_pin(text),
   public.set_pin(text, text),
   public.check_pin(text, text),
-  public.save_review(text, text, uuid, numeric, text, text),
+  public.save_review(text, text, uuid, numeric, boolean, text, text),
+  public.delete_review(text, text, uuid),
   public.set_avatar(text, text, text),
   public.admin_set_avatar(text, text, text),
   public.admin_reset_pin(text, text),
