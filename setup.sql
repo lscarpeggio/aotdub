@@ -4,7 +4,7 @@
 --
 --  BEFORE YOU RUN IT: change the admin password on the line marked
 --  >>> CHANGE THIS <<< near the bottom. That password unlocks the Admin
---  page on the site (adding albums, photos and everyone's PINs).
+--  page on the site (adding, editing and deleting albums).
 --
 --  Safe to run again later: it won't delete albums or reviews.
 -- =====================================================================
@@ -16,8 +16,7 @@ create extension if not exists pgcrypto with schema extensions;
 create table if not exists public.members (
   key       text primary key,
   name      text not null,
-  avatar    text,          -- small JPEG stored as a data: URL
-  pin_hash  text           -- bcrypt hash; never readable from the site
+  avatar    text           -- small JPEG stored as a data: URL
 );
 
 create table if not exists public.albums (
@@ -58,7 +57,7 @@ on conflict (key) do nothing;
 -- ---------- Who can do what --------------------------------------------
 -- Everyone with the link can READ albums, reviews, names and photos.
 -- Nobody can WRITE directly. Every change goes through the functions
--- below, which check a personal PIN (reviews) or the admin password.
+-- below. Albums need the admin password; ratings and photos don't.
 
 alter table public.members enable row level security;
 alter table public.albums  enable row level security;
@@ -74,7 +73,6 @@ create policy "public read" on public.reviews for select to anon, authenticated 
 
 revoke all on public.secrets from anon, authenticated;
 revoke insert, update, delete, truncate on public.members, public.albums, public.reviews from anon, authenticated;
--- hide the PIN hashes: the site may read only these member columns
 revoke select on public.members from anon, authenticated;
 grant  select (key, name, avatar) on public.members to anon, authenticated;
 grant  select on public.albums, public.reviews to anon, authenticated;
@@ -89,38 +87,18 @@ set search_path = public, extensions as $$
 $$;
 revoke execute on function public._is_admin(text) from public, anon, authenticated;
 
-create or replace function public._pin_ok(p_member text, p_pin text)
-returns boolean language sql security definer
-set search_path = public, extensions as $$
-  select exists (select 1 from public.members
-                 where key = p_member and pin_hash is not null
-                   and pin_hash = crypt(coalesce(p_pin, ''), pin_hash));
-$$;
-revoke execute on function public._pin_ok(text, text) from public, anon, authenticated;
-
--- Sign-in checks
-create or replace function public.check_pin(p_member text, p_pin text)
-returns boolean language sql security definer
-set search_path = public, extensions as $$
-  select public._pin_ok(p_member, p_pin);
-$$;
-
 create or replace function public.admin_login(p_pass text)
 returns boolean language sql security definer
 set search_path = public, extensions as $$
   select public._is_admin(p_pass);
 $$;
 
--- Post or update your own rating
+-- Post or update a rating (no PINs: tapping your name is enough)
 create or replace function public.save_review(
-  p_member text, p_pin text, p_album uuid,
-  p_score numeric, p_song text, p_review text)
+  p_member text, p_album uuid, p_score numeric, p_song text, p_review text)
 returns void language plpgsql security definer
 set search_path = public, extensions as $$
 begin
-  if not public._pin_ok(p_member, p_pin) then
-    raise exception 'bad pin';
-  end if;
   insert into public.reviews (album_id, member, score, song, review, updated_at)
   values (p_album, p_member, p_score,
           nullif(trim(coalesce(p_song, '')), ''),
@@ -130,14 +108,15 @@ begin
         review = excluded.review, updated_at = now();
 end $$;
 
--- Change your own PIN
-create or replace function public.change_pin(p_member text, p_old text, p_new text)
+-- Set or remove a profile picture
+create or replace function public.set_avatar(p_member text, p_avatar text)
 returns void language plpgsql security definer
 set search_path = public, extensions as $$
 begin
-  if not public._pin_ok(p_member, p_old) then raise exception 'bad pin'; end if;
-  if char_length(coalesce(p_new, '')) < 4 then raise exception 'pin too short'; end if;
-  update public.members set pin_hash = crypt(p_new, gen_salt('bf')) where key = p_member;
+  if p_avatar is not null and (p_avatar not like 'data:image/%' or length(p_avatar) > 400000) then
+    raise exception 'bad image';
+  end if;
+  update public.members set avatar = p_avatar where key = p_member;
 end $$;
 
 -- Admin: add or edit an album (pass null cover/thumb to keep the current image)
@@ -180,26 +159,6 @@ begin
   delete from public.albums where id = p_id;
 end $$;
 
-create or replace function public.admin_set_avatar(p_pass text, p_member text, p_avatar text)
-returns void language plpgsql security definer
-set search_path = public, extensions as $$
-begin
-  if not public._is_admin(p_pass) then raise exception 'not admin'; end if;
-  if p_avatar is not null and (p_avatar not like 'data:image/%' or length(p_avatar) > 400000) then
-    raise exception 'bad image';
-  end if;
-  update public.members set avatar = p_avatar where key = p_member;
-end $$;
-
-create or replace function public.admin_set_pin(p_pass text, p_member text, p_pin text)
-returns void language plpgsql security definer
-set search_path = public, extensions as $$
-begin
-  if not public._is_admin(p_pass) then raise exception 'not admin'; end if;
-  if char_length(coalesce(p_pin, '')) < 4 then raise exception 'pin too short'; end if;
-  update public.members set pin_hash = crypt(p_pin, gen_salt('bf')) where key = p_member;
-end $$;
-
 create or replace function public.admin_change_password(p_pass text, p_new text)
 returns void language plpgsql security definer
 set search_path = public, extensions as $$
@@ -210,14 +169,11 @@ begin
 end $$;
 
 grant execute on function
-  public.check_pin(text, text),
   public.admin_login(text),
-  public.save_review(text, text, uuid, numeric, text, text),
-  public.change_pin(text, text, text),
+  public.save_review(text, uuid, numeric, text, text),
+  public.set_avatar(text, text),
   public.admin_save_album(text, uuid, text, text, int, date, text, text, text),
   public.admin_delete_album(text, uuid),
-  public.admin_set_avatar(text, text, text),
-  public.admin_set_pin(text, text, text),
   public.admin_change_password(text, text)
 to anon, authenticated;
 
