@@ -66,6 +66,8 @@ main.wrap{padding:32px 20px 80px}
 .big small{font-size:.32em;color:var(--mute);letter-spacing:0;font-weight:700}
 input[type=range]{width:100%;height:44px;accent-color:var(--ink);margin-top:10px}
 .ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);font-weight:600}
+.pins{display:flex;gap:12px;flex-wrap:wrap}.pins .field{flex:0 1 220px}
+.pinbox{font-size:28px!important;letter-spacing:.4em;font-weight:800;text-align:center}
 .nudge{margin-top:12px}.nudge .btn{flex:1;justify-content:center}
 label{display:block;font-weight:700;font-size:14px;margin:0 0 6px}
 .field{margin-bottom:16px}
@@ -182,9 +184,9 @@ const CONFIGURED=SUPABASE_URL.startsWith('https://')&&!SUPABASE_KEY.includes('PA
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 
 const S={albums:[],reviews:[],avatars:{},covers:{},state:'loading',
-  me:null,admin:ls.get('aotdub.admin'),drafts:{},adm:null,confirmDel:null,onboard:false,
+  me:null,admin:ls.get('aotdub.admin'),drafts:{},adm:null,confirmDel:null,onboard:false,pick:null,pickHasPin:null,confirmReset:null,
   busy:false,pending:false,uploading:false};
-{const me=ls.get('aotdub.me');if(me&&MK[me.k])S.me={k:me.k}}
+{const me=ls.get('aotdub.me');if(me&&MK[me.k]&&/^\d{4}$/.test(me.pin||''))S.me={k:me.k,pin:me.pin}}
 
 const $=s=>document.querySelector(s);
 const view=$('#view');
@@ -207,6 +209,8 @@ const why=e=>{const m=String(e&&e.message||'');
   if(m.includes('not admin'))return'Admin password didn’t work';
   if(m.includes('too short'))return'Use at least 6 characters';
   if(m.includes('bad image'))return'That image is too big — try a smaller one';
+  if(m.includes('bad pin'))return'That PIN didn’t work';
+  if(m.includes('pin format'))return'Your PIN needs to be exactly 4 digits';
   if(e instanceof TypeError)return'Can’t reach the database right now';
   return'Couldn’t save — try again'};
 
@@ -258,8 +262,24 @@ function hero(a){
 }
 
 function signIn(){
-  return`<div class="panel"><h3>Who are you?</h3><div style="color:var(--mute)">Tap your name. This device will remember you.</div>
+  if(S.pick)return pinScreen();
+  return`<div class="panel"><h3>Who are you?</h3><div style="color:var(--mute)">Tap your name. The first time, you’ll choose a 4-digit PIN for it.</div>
     <div class="claim">${M.map(m=>`<button type="button" data-act="pick" data-k="${m.k}">${bul(m.k)}${m.n}</button>`).join('')}</div></div>`;
+}
+
+const pinInput=(id,label,ac)=>`<div class="field"><label for="${id}">${label}</label><input type="password" id="${id}" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="${ac}" required class="pinbox"></div>`;
+function pinScreen(){
+  const m=MK[S.pick];const back=`<button type="button" class="btn ghost" data-act="unpick">← Not ${m.n}? Go back</button>`;
+  const head=`<div class="row" style="gap:18px;align-items:center;margin-bottom:18px">${bul(m.k,'l')}<h3 style="margin:0;font-size:clamp(26px,4vw,36px)">`;
+  if(S.pickHasPin===null)return`<div class="panel">${head}${m.n}</h3></div><div style="color:var(--mute);margin-bottom:16px">One sec…</div>${back}</div>`;
+  if(!S.pickHasPin)return`<form class="panel" data-form="setpin">${head}Hi, ${m.n}. Choose your PIN.</h3></div>
+    <div style="color:var(--mute);margin-bottom:16px">Pick any 4 digits. This PIN stays with your name, and you’ll use it to sign in on any phone or laptop, so don’t forget it.</div>
+    <div class="pins">${pinInput('pin1','Your 4-digit PIN','new-password')}${pinInput('pin2','Type it again','new-password')}</div>
+    <div class="row"><button class="btn y" ${S.busy?'disabled':''}>Set my PIN</button>${back}</div></form>`;
+  return`<form class="panel" data-form="signin">${head}Welcome back, ${m.n}.</h3></div>
+    <div class="pins">${pinInput('pin1','Enter your 4-digit PIN','current-password')}</div>
+    <div class="row"><button class="btn y" ${S.busy?'disabled':''}>Sign in</button>${back}</div>
+    <div style="color:var(--mute);font-size:14px;margin-top:14px">Forgot it? Ask Luca to reset your PIN.</div></form>`;
 }
 
 function photoPrompt(){
@@ -371,10 +391,11 @@ function adminView(){
       ${a.id?`<button type="button" class="btn ghost" data-act="cancel-edit">Cancel</button><button type="button" class="btn red" data-act="del-album">${S.confirmDel===a.id?'Tap again to delete':'Delete'}</button>`:''}</div>
   </form>
   <div>
-    <div class="panel"><h3>People</h3><div style="color:var(--mute);margin-bottom:6px">Everyone picks their own photo the first time they sign in, but you can set or remove one here too.</div>
+    <div class="panel"><h3>People</h3><div style="color:var(--mute);margin-bottom:6px">Everyone chooses their own PIN and photo the first time they sign in. If someone forgets their PIN, reset it here and they can choose a new one.</div>
     ${M.map(m=>`<div class="mrow">${bul(m.k,'l')}<b>${m.n}</b>
       <span class="file btn ghost mini">Photo<input type="file" accept="image/*" data-up="av:${m.k}" aria-label="Photo for ${m.n}"></span>
-      ${S.avatars[m.k]?`<button type="button" class="btn ghost mini" data-act="rm-av" data-k="${m.k}">Remove</button>`:''}</div>`).join('')}</div>
+      ${S.avatars[m.k]?`<button type="button" class="btn ghost mini" data-act="rm-av" data-k="${m.k}">Remove</button>`:''}
+      <button type="button" class="btn ghost mini" data-act="reset-pin" data-k="${m.k}">${S.confirmReset===m.k?'Tap again to reset':'Reset PIN'}</button></div>`).join('')}</div>
     <div class="panel" style="margin-top:20px"><h3>All albums</h3>${S.albums.length?`<div class="list">${S.albums.map(x=>`<div class="item">${coverHtml(x,'th')}<div><div class="t">${esc(x.title)}</div><div class="s">Week ${weekNo(x.id)} · ${esc(fmtDate(x.week_of))}</div></div><button type="button" class="btn ghost mini" data-act="edit-album" data-id="${esc(x.id)}">Edit</button></div>`).join('')}</div>`:'<div style="color:var(--mute)">None yet.</div>'}</div>
     <form class="panel pin" data-form="adminpw" style="margin-top:20px"><div class="field" style="max-width:none"><label for="npw">Change admin password</label><input type="password" id="npw" autocomplete="new-password" minlength="6" required></div><button class="btn ghost">Change</button></form>
   </div></div>`;
@@ -420,34 +441,59 @@ view.addEventListener('input',e=>{const t=e.target;
 view.addEventListener('change',e=>{const t=e.target;if(t.dataset.f&&S.adm){S.adm[t.dataset.f]=t.value;if(t.dataset.f==='picked_by')render()}if(t.dataset.up&&t.files&&t.files[0])onImage(t.dataset.up,t.files[0])});
 view.addEventListener('submit',e=>{e.preventDefault();const f=e.target.dataset.form;
   if(f==='review')saveReview(e.target.dataset.aid);
+  else if(f==='setpin')doSetPin($('#pin1').value,$('#pin2').value);
+  else if(f==='signin')doSignIn($('#pin1').value);
   else if(f==='album')saveAlbum();
   else if(f==='adminlogin')adminLogin($('#ap').value);
   else if(f==='adminpw')changeAdminPw($('#npw').value);
 });
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act;
-  if(act==='pick')signInAs(b.dataset.k);
+  if(act==='pick')pickName(b.dataset.k);
+  else if(act==='unpick'){S.pick=null;S.pickHasPin=null;render()}
+  else if(act==='reset-pin'){const k=b.dataset.k;if(S.confirmReset!==k){S.confirmReset=k;render();return}S.confirmReset=null;adminAct(()=>rpc('admin_reset_pin',{p_pass:S.admin,p_member:k}),MK[k].n+' can choose a new PIN next time they sign in')}
   else if(act==='nudge'){const f=b.closest('[data-aid]');const d=draftFor(f.dataset.aid);d.score=Math.min(10,Math.max(0,Math.round(((d.score??5)*10)+Number(b.dataset.d))/10));$('#rs').value=d.score;$('#rsv').textContent=fmt(d.score)}
   else if(act==='skip-photo'){S.onboard=false;ls.set('aotdub.skipphoto.'+S.me.k,true);render();toast('Welcome, '+MK[S.me.k].n)}
-  else if(act==='signout'){S.me=null;S.onboard=false;S.drafts={};ls.set('aotdub.me',null);render()}
+  else if(act==='signout'){S.me=null;S.pick=null;S.onboard=false;S.drafts={};ls.set('aotdub.me',null);render()}
   else if(act==='edit-album'){e.preventDefault();const a=S.albums.find(x=>x.id===b.dataset.id);if(a){S.adm={id:a.id,title:a.title||'',artist:a.artist||'',year:a.year??'',week_of:a.week_of||today(),picked_by:a.picked_by||'',cover:null,thumb:null};S.confirmDel=null;if(location.hash!=='#admin')location.hash='admin';else{render();window.scrollTo(0,0)}}}
   else if(act==='cancel-edit'){S.adm=null;S.confirmDel=null;render()}
   else if(act==='del-album')delAlbum();
-  else if(act==='rm-av')adminAct(()=>rpc('set_avatar',{p_member:b.dataset.k,p_avatar:null}),'Photo removed');
+  else if(act==='rm-av')adminAct(()=>rpc('admin_set_avatar',{p_pass:S.admin,p_member:b.dataset.k,p_avatar:null}),'Photo removed');
   else if(act==='admin-out'){S.admin=null;ls.set('aotdub.admin',null);render()}
 });
 
 async function withBusy(fn){if(S.busy)return;S.busy=true;schedule();try{await fn()}catch(e){console.error(e);toast(why(e));if(String(e&&e.message).includes('not admin')){S.admin=null;ls.set('aotdub.admin',null)}}finally{S.busy=false;schedule()}}
 const adminAct=(fn,msg)=>withBusy(async()=>{await fn();toast(msg);await load()});
 
-function signInAs(k){if(!MK[k])return;
-  S.me={k};S.drafts={};ls.set('aotdub.me',S.me);
+async function pickName(k){if(!MK[k])return;
+  S.pick=k;S.pickHasPin=null;render();
+  try{const has=await rpc('has_pin',{p_member:k});if(S.pick===k){S.pickHasPin=!!has;render();const p=$('#pin1');p&&p.focus()}}
+  catch(e){console.error(e);toast(why(e));S.pick=null;render()}
+}
+function finishSignIn(k,pin){
+  S.me={k,pin};S.pick=null;S.pickHasPin=null;S.drafts={};ls.set('aotdub.me',S.me);
   S.onboard=!S.avatars[k]&&!ls.get('aotdub.skipphoto.'+k);
   render();if(!S.onboard)toast('Welcome, '+MK[k].n);
 }
+function doSetPin(a,b){const k=S.pick;if(!k)return;
+  if(!/^\d{4}$/.test(a))return toast('Your PIN needs to be exactly 4 digits');
+  if(a!==b)return toast('Those PINs don’t match — try again');
+  withBusy(async()=>{
+    const ok=await rpc('set_pin',{p_member:k,p_pin:a});
+    if(!ok){S.pickHasPin=true;return toast(MK[k].n+' already has a PIN — enter it to sign in')}
+    finishSignIn(k,a);
+  })}
+function doSignIn(pin){const k=S.pick;if(!k)return;
+  if(!/^\d{4}$/.test(pin))return toast('Your PIN is 4 digits');
+  withBusy(async()=>{
+    const ok=await rpc('check_pin',{p_member:k,p_pin:pin});
+    if(!ok)return toast('That PIN didn’t work. Ask Luca if you forgot it.');
+    finishSignIn(k,pin);
+  })}
+function pinFailed(e){if(String(e&&e.message).includes('bad pin')){S.me=null;S.onboard=false;ls.set('aotdub.me',null);toast('Your PIN was reset — sign in again');render();return true}return false}
 
 function saveReview(aid){const d=draftFor(aid);if(d.score==null)return toast('Move the slider to pick a score');
   withBusy(async()=>{
-    await rpc('save_review',{p_member:S.me.k,p_album:aid,p_score:d.score,p_song:String(d.song||'').slice(0,200),p_review:String(d.text||'').slice(0,4000)});
+    try{await rpc('save_review',{p_member:S.me.k,p_pin:S.me.pin,p_album:aid,p_score:d.score,p_song:String(d.song||'').slice(0,200),p_review:String(d.text||'').slice(0,4000)})}catch(e){if(pinFailed(e))return;throw e}
     delete S.drafts[aid];toast('Rating posted');await load();
   })}
 
@@ -491,7 +537,7 @@ async function onImage(target,file){
   try{
     if(target==='cover'){if(!S.adm)return;S.adm.cover=await toJpeg(file,900,.85,true);S.adm.thumb=await toJpeg(file,200,.8,true);toast('Cover ready — post the album to save it')}
     else{const k=target==='me'?(S.me&&S.me.k):target.slice(3);if(!k)return;const av=await toJpeg(file,320,.85,true);S.uploading=false;
-      await withBusy(async()=>{await rpc('set_avatar',{p_member:k,p_avatar:av});S.avatars[k]=av;if(target==='me')S.onboard=false;toast(target==='me'?'Looking good, '+MK[k].n:MK[k].n+'’s photo updated');await load()})}
+      await withBusy(async()=>{try{await (target==='me'?rpc('set_avatar',{p_member:k,p_pin:S.me.pin,p_avatar:av}):rpc('admin_set_avatar',{p_pass:S.admin,p_member:k,p_avatar:av}))}catch(e){if(pinFailed(e))return;throw e}S.avatars[k]=av;if(target==='me')S.onboard=false;toast(target==='me'?'Looking good, '+MK[k].n:MK[k].n+'’s photo updated');await load()})}
   }catch(e){console.error(e);toast('Couldn’t read that image (HEIC photos may need converting to JPG)')}
   finally{S.uploading=false;schedule()}
 }
