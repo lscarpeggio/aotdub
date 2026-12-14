@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AotDub</title>
+<meta name="description" content="AotDub — Album of the Week. One pick a week, seven ratings out of ten.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%23FCCC0A'/%3E%3Ctext x='32' y='46' font-family='Helvetica,Arial' font-weight='900' font-size='40' text-anchor='middle' fill='%23111'%3EA%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f1f0ec,#0b0b0b);--ink:light-dark(#111,#f3f3f1);--card:light-dark(#fff,#181818);--line:light-dark(#dcdbd5,#2a2a2a);--mute:light-dark(#5f5f5b,#a2a29d);--sign:#121212;--y:#FCCC0A}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Helvetica Neue",Helvetica,Inter,Arial,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+h1,h2,h3{margin:0;line-height:1.02;letter-spacing:-.025em;font-weight:800}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.bul{--c:#888;--t:#fff;display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--c);color:var(--t);font-weight:800;font-size:22px;line-height:1;flex:none;overflow:hidden;letter-spacing:0;text-decoration:none}
+.bul img{width:100%;height:100%;object-fit:cover;display:block}
+.bul.s{width:28px;height:28px;font-size:15px}.bul.l{width:64px;height:64px;font-size:36px}.bul.xl{width:clamp(120px,22vw,200px);height:clamp(120px,22vw,200px);font-size:clamp(70px,13vw,120px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{background:var(--sign);color:#fff;border-top:6px solid #000}
+header .rule{height:2px;background:#fff;opacity:.9;margin-top:8px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;padding:14px 20px 16px}
+.brand{display:flex;align-items:baseline;gap:12px;text-decoration:none;margin-right:auto}
+.brand b{font-size:clamp(30px,5vw,44px);font-weight:900;letter-spacing:-.04em}
+.brand span{font-size:15px;color:#bdbdb8;font-weight:500}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+nav a{padding:10px 14px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px;min-height:44px;display:inline-flex;align-items:center}
+nav a:hover{background:#2a2a2a}nav a.on{background:#fff;color:#111}
+.line{display:flex;gap:8px;flex-wrap:wrap;padding:0 20px 16px}
+
+main{padding:28px 0 80px}
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:end}
+@media(max-width:780px){.hero{grid-template-columns:minmax(0,1fr)}}
+.cover{aspect-ratio:1;width:100%;background:var(--c,#222);display:grid;place-items:center;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.25)}
+.cover img{width:100%;height:100%;object-fit:cover;display:block}
+.cover i{font-style:normal;color:#fff;font-weight:900;font-size:clamp(40px,8vw,90px);letter-spacing:-.04em;padding:24px;text-align:center;line-height:1}
+.kick{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:700;font-size:16px;color:var(--mute);margin-bottom:14px}
+.kick .tag{background:var(--ink);color:var(--bg);padding:4px 10px;border-radius:4px}
+.title{font-size:clamp(44px,7.4vw,104px);font-weight:900;letter-spacing:-.045em;line-height:.95;overflow-wrap:anywhere}
+.artist{font-size:clamp(24px,3.4vw,40px);font-weight:700;margin-top:10px;letter-spacing:-.02em}
+.year{color:var(--mute);font-weight:500}
+.meta{display:flex;flex-wrap:wrap;gap:22px;align-items:center;margin-top:28px}
+.picked{display:flex;align-items:center;gap:12px;font-weight:700;font-size:18px}
+.picked small{display:block;font-size:13px;color:var(--mute);font-weight:500}
+.avg{display:flex;align-items:center;gap:14px}
+.avg .n{width:118px;height:118px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:46px;font-weight:900;letter-spacing:-.03em}
+.avg small{font-size:14px;color:var(--mute);font-weight:600;line-height:1.3}
+.pn{display:flex;justify-content:space-between;gap:12px;margin-top:22px;font-weight:700}
+.pn a{text-decoration:none;padding:10px 0;min-height:44px}
+.note{background:var(--card);border:1px solid var(--line);padding:16px 18px;border-radius:10px;color:var(--mute);margin-bottom:20px}
+.empty{padding:60px 0}
+.empty .title{font-size:clamp(40px,6vw,80px)}
+
+.band{background:var(--sign);color:#fff;padding:14px 20px;margin:44px 0 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.band h2{font-size:clamp(22px,3vw,30px);font-weight:800;letter-spacing:-.02em}
+.band span{color:#bdbdb8;font-weight:500;margin-left:auto}
+.rate{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,3vw,28px);display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:28px}
+@media(max-width:700px){.rate{grid-template-columns:minmax(0,1fr)}}
+.big{font-size:clamp(72px,12vw,120px);font-weight:900;letter-spacing:-.05em;line-height:.9}
+.big small{font-size:.32em;color:var(--mute);letter-spacing:0;font-weight:700}
+input[type=range]{width:100%;height:44px;accent-color:var(--ink);margin-top:10px}
+.ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);font-weight:600}
+label{display:block;font-weight:700;font-size:14px;margin:0 0 6px}
+.field{margin-bottom:16px}
+input[type=text],input[type=password],input[type=number],input[type=date],select,textarea{width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:8px;background:var(--bg);min-height:48px}
+input:focus,select:focus,textarea:focus{border-color:var(--ink);outline:none}
+textarea{min-height:130px;resize:vertical;line-height:1.5}
+.btn{background:var(--ink);color:var(--bg);border:0;border-radius:999px;padding:12px 24px;font-weight:800;min-height:48px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.btn.y{background:var(--y);color:#111}.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}.btn.red{background:#EE352E;color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.link{background:none;border:0;padding:8px 0;color:var(--mute);font-weight:600;text-decoration:underline;cursor:pointer;min-height:44px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.claim{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.claim button{display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid var(--line);border-radius:999px;padding:6px 18px 6px 6px;font-weight:800;cursor:pointer;min-height:52px}
+.claim button:hover,.claim button.on{border-color:var(--ink)}
+.pin{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;align-items:flex-end}
+.pin .field{margin:0;flex:1 1 180px;max-width:260px}
+
+.revs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px}
+.rv{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.rv.wait{background:transparent;border-style:dashed}
+.rv .hd{display:flex;align-items:center;gap:12px}
+.rv .hd .nm{font-weight:800;font-size:19px;text-decoration:none;margin-right:auto}
+.rv .sc{font-size:40px;font-weight:900;letter-spacing:-.04em;line-height:1}
+.rv .sc small{font-size:15px;color:var(--mute);font-weight:700;letter-spacing:0}
+.rv .song{font-weight:700;font-size:15px;display:flex;gap:8px;align-items:baseline}
+.rv .song::before{content:"♪";color:var(--mute)}
+.rv p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px}
+.rv .w{color:var(--mute);font-weight:600}
+
+.list{display:flex;flex-direction:column;border-top:3px solid var(--ink)}
+.item{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);text-decoration:none}
+.item:hover .t{text-decoration:underline}
+.item .th{width:72px;height:72px;background:var(--c,#222);overflow:hidden;display:grid;place-items:center;color:#fff;font-weight:900;font-size:26px}
+.item .th img{width:100%;height:100%;object-fit:cover}
+.item .th i{font-style:normal}
+.item .t{font-weight:800;font-size:clamp(18px,2.4vw,24px);letter-spacing:-.02em;line-height:1.1}
+.item .s{color:var(--mute);font-size:15px;margin-top:3px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.item .n{font-size:30px;font-weight:900;letter-spacing:-.03em;text-align:right}
+.item .n small{display:block;font-size:12px;color:var(--mute);font-weight:600;letter-spacing:0}
+.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:14px}
+.person{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;text-decoration:none;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.person h3{font-size:28px}
+.person div{color:var(--mute);font-size:15px;font-weight:600}
+.prof{display:flex;gap:clamp(20px,4vw,40px);align-items:center;flex-wrap:wrap}
+.prof .title{font-size:clamp(56px,10vw,120px)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:2px;background:var(--ink);border:2px solid var(--ink);margin-top:30px}
+.stats div{background:var(--bg);padding:18px}
+.stats b{display:block;font-size:clamp(34px,5vw,52px);font-weight:900;letter-spacing:-.04em;line-height:1}
+.stats span{font-size:14px;color:var(--mute);font-weight:600}
+.stats i{font-style:normal;font-weight:800;font-size:18px;display:block;line-height:1.2;overflow-wrap:anywhere}
+
+.adm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+@media(max-width:800px){.adm{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,3vw,26px)}
+.panel h3{font-size:24px;margin-bottom:18px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.drop{display:flex;gap:16px;align-items:center}
+.drop .cover{width:120px;flex:none;box-shadow:none}
+.drop .cover i{font-size:20px;padding:8px}
+.file{position:relative;display:inline-flex;overflow:hidden}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.mrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.mrow b{font-size:18px;margin-right:auto}
+.mrow input{width:110px;min-height:44px;padding:8px 10px}
+.mini{font-size:14px;padding:8px 14px;min-height:44px}
+footer{color:var(--mute);font-size:14px;padding:30px 0 40px;border-top:1px solid var(--line)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(160%);background:var(--y);color:#111;font-weight:800;padding:14px 22px;border-radius:999px;transition:transform .25s;z-index:9;max-width:calc(100% - 32px);box-shadow:0 8px 30px rgba(0,0,0,.3)}
+#toast:empty{display:none}
+#toast.on{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<header>
+  <div class="rule"></div>
+  <div class="wrap top">
+    <a class="brand" href="#"><b>AotDub</b><span>Album of the Week</span></a>
+    <nav id="nav"></nav>
+  </div>
+  <div class="wrap line" id="line"></div>
+</header>
+
+<main class="wrap" id="view">
+  <div class="empty"><div class="kick">Loading this week…</div><h1 class="title">AotDub</h1></div>
+</main>
+<footer class="wrap" id="foot"></footer>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+// ===================================================================
+//  1. PASTE YOUR SUPABASE DETAILS HERE (see README.md)
+// ===================================================================
+const SUPABASE_URL = 'https://dwytrksggavroujonoyl.supabase.co';        // e.g. https://abcdefghijkl.supabase.co
+const SUPABASE_KEY = 'sb_publishable_5G3nL42k0IrdBvRiFw1bZw_zLN8syv6';    // starts with sb_publishable_
+// ===================================================================
+
+const M=[
+ {k:'luca',n:'Luca',c:'#0039A6'},
+ {k:'antonio',n:'Antonio',c:'#EE352E'},
+ {k:'nate',n:'Nate',c:'#00933C'},
+ {k:'henry',n:'Henry',c:'#FF6319'},
+ {k:'dhruv',n:'Dhruv',c:'#B933AD'},
+ {k:'scarps',n:'Scarps',c:'#FCCC0A',t:'#111'},
+ {k:'max',n:'Max',c:'#6CBE45',t:'#111'}
+];
+const MK=Object.fromEntries(M.map(m=>[m.k,m]));
+const CONFIGURED=SUPABASE_URL.startsWith('https://')&&!SUPABASE_KEY.includes('PASTE');
+
+// ---------- tiny storage helpers (this browser only) ----------
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+
+const S={albums:[],reviews:[],avatars:{},covers:{},state:'loading',
+  me:null,admin:ls.get('aotdub.admin'),drafts:{},adm:null,confirmDel:null,pick:null,
+  busy:false,pending:false,uploading:false};
+{const me=ls.get('aotdub.me');if(me&&MK[me.k]&&typeof me.pin==='string')S.me=me}
+
+const $=s=>document.querySelector(s);
+const view=$('#view');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const okImg=s=>typeof s==='string'&&/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(s)?s:'';
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmtDate=s=>{if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}/.test(s))return'';const[y,m,d]=s.slice(0,10).split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})};
+const fmt=n=>n==null||isNaN(n)?'–':(Number.isInteger(n)?String(n):n.toFixed(1));
+const r1=x=>x==null?null:Math.round(x*10)/10;
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2800)};
+
+// ---------- Supabase REST ----------
+const BASE=SUPABASE_URL.replace(/\/+$/,'');
+const hdrs=()=>{const h={apikey:SUPABASE_KEY,'Content-Type':'application/json'};if(SUPABASE_KEY.startsWith('eyJ'))h.Authorization='Bearer '+SUPABASE_KEY;return h};
+async function errOf(r){let m='';try{const j=await r.json();m=j.message||''}catch{}const e=new Error(m||('HTTP '+r.status));e.status=r.status;return e}
+async function get(path){const r=await fetch(BASE+'/rest/v1/'+path,{headers:hdrs()});if(!r.ok)throw await errOf(r);return r.json()}
+async function rpc(fn,args){const r=await fetch(BASE+'/rest/v1/rpc/'+fn,{method:'POST',headers:hdrs(),body:JSON.stringify(args)});if(!r.ok)throw await errOf(r);const t=await r.text();return t?JSON.parse(t):null}
+const why=e=>{const m=String(e&&e.message||'');
+  if(m.includes('bad pin'))return'That PIN didn’t work';
+  if(m.includes('not admin'))return'Admin password didn’t work';
+  if(m.includes('too short'))return'Too short — use at least 4 characters (6 for the admin password)';
+  if(m.includes('bad image'))return'That image is too big — try a smaller one';
+  if(e instanceof TypeError)return'Can’t reach the database right now';
+  return'Couldn’t save — try again'};
+
+// ---------- data helpers ----------
+const weekNo=id=>{const c=[...S.albums].sort((a,b)=>(a.week_of||'').localeCompare(b.week_of||'')||(a.created_at||'').localeCompare(b.created_at||''));return c.findIndex(a=>a.id===id)+1};
+const reviewsOf=aid=>{const o={};for(const r of S.reviews)if(r.album_id===aid&&MK[r.member])o[r.member]={...r,score:Number(r.score)};return o};
+const draftFor=aid=>{if(!S.drafts[aid]){const r=S.me&&reviewsOf(aid)[S.me.k];S.drafts[aid]=r?{score:r.score,song:r.song||'',text:r.review||''}:{score:null,song:'',text:''}}return S.drafts[aid]};
+function ensureCover(id){if(!id||id in S.covers)return;S.covers[id]=null;
+  get('albums?id=eq.'+encodeURIComponent(id)+'&select=cover').then(r=>{S.covers[id]=okImg(r[0]&&r[0].cover);schedule()}).catch(()=>{delete S.covers[id]})}
+
+const bul=(k,size='',link=false)=>{const m=MK[k];if(!m)return'';const a=okImg(S.avatars[k]);const inner=a?`<img src="${a}" alt="">`:m.n[0];const st=`style="--c:${m.c};--t:${m.t||'#fff'}"`;
+  return link?`<a class="bul ${size}" ${st} href="#member-${m.k}" title="${m.n}">${inner}</a>`:`<span class="bul ${size}" ${st} title="${m.n}">${inner}</span>`};
+const coverHtml=(a,cls='cover',full=false)=>{const c=MK[a.picked_by]?.c||'#222';let src=okImg(a.preview)||'';
+  if(!src&&full&&a.id){ensureCover(a.id);src=S.covers[a.id]||''}
+  if(!src)src=okImg(a.thumb);
+  return `<div class="${cls}" style="--c:${c}">${src?`<img src="${src}" alt="${esc(a.title)} cover">`:`<i>${esc(cls==='th'?(a.title||'?')[0]:(a.title||'?').slice(0,40))}</i>`}</div>`};
+
+// ---------- views ----------
+function nav(){
+  const h=location.hash.slice(1);
+  const cur=h.startsWith('week-')||!h?'home':h.startsWith('member-')?'people':h;
+  $('#nav').innerHTML=[['','This week','home'],['archive','Archive','archive'],['people','Profiles','people']].map(([href,l,k])=>`<a href="#${href}" class="${cur===k?'on':''}">${l}</a>`).join('');
+  $('#line').innerHTML=M.map(m=>bul(m.k,'',true)).join('');
+  $('#foot').innerHTML=`<div class="row" style="justify-content:space-between">${S.me?`<span>Signed in as ${MK[S.me.k].n} · <button class="link" data-act="signout">Sign out</button></span>`:'<span>One pick a week. Seven ratings.</span>'}<a href="#admin">Admin</a></div>`;
+}
+
+function status(){
+  if(!CONFIGURED)return`<div class="note"><b>Almost there.</b> Paste your Supabase project URL and publishable key at the top of <code>index.html</code> (see README.md), then reload.</div>`;
+  if(S.state==='error')return`<div class="note"><b>Can’t reach the database.</b> If nobody has opened the site in about a week, Supabase may have paused the free project — Luca can restore it from the Supabase dashboard.</div>`;
+  return'';
+}
+
+function hero(a){
+  const rv=reviewsOf(a.id);const sc=Object.values(rv).map(r=>r.score);const pk=MK[a.picked_by];
+  const i=S.albums.findIndex(x=>x.id===a.id);const older=S.albums[i+1],newer=S.albums[i-1];
+  return `<section class="hero">
+    ${coverHtml(a,'cover',true)}
+    <div>
+      <div class="kick"><span class="tag">Week ${weekNo(a.id)}</span>${esc(fmtDate(a.week_of))}${S.admin?` <a href="#admin" data-act="edit-album" data-id="${esc(a.id)}">Edit</a>`:''}</div>
+      <h1 class="title">${esc(a.title)}</h1>
+      <div class="artist">${esc(a.artist)} ${a.year?`<span class="year">· ${esc(a.year)}</span>`:''}</div>
+      <div class="meta">
+        ${pk?`<div class="picked">${bul(pk.k,'l',true)}<div><small>Picked by</small>${pk.n}</div></div>`:''}
+        <div class="avg"><div class="n">${fmt(r1(avg(sc)))}</div><small>Group average<br>${sc.length} of 7 rated</small></div>
+      </div>
+      <div class="pn"><span>${older?`<a href="#week-${esc(older.id)}">← Week ${weekNo(older.id)}</a>`:''}</span><span>${newer?`<a href="#week-${esc(newer.id)}">Week ${weekNo(newer.id)} →</a>`:''}</span></div>
+    </div>
+  </section>`;
+}
+
+function signIn(){
+  return`<div class="panel"><h3>Who are you?</h3><div style="color:var(--mute)">Pick your name and enter your PIN. Luca sets everyone’s first PIN.</div>
+    <div class="claim">${M.map(m=>`<button type="button" data-act="pick" data-k="${m.k}" class="${S.pick===m.k?'on':''}">${bul(m.k)}${m.n}</button>`).join('')}</div>
+    ${S.pick?`<form class="pin" data-form="signin"><div class="field"><label for="pinin">${MK[S.pick].n}’s PIN</label><input type="password" id="pinin" inputmode="numeric" autocomplete="current-password" required></div><button class="btn y" ${S.busy?'disabled':''}>Sign in</button></form>`:''}</div>`;
+}
+
+function rateBox(a){
+  if(!CONFIGURED)return'';
+  if(!S.me)return signIn();
+  const k=S.me.k;const d=draftFor(a.id);const has=!!reviewsOf(a.id)[k];
+  return`<form class="rate" data-aid="${esc(a.id)}" data-form="review">
+    <div>
+      <label for="rs">Your score</label>
+      <div class="big"><span id="rsv">${fmt(d.score)}</span><small> /10</small></div>
+      <input type="range" id="rs" min="0" max="10" step="0.5" value="${d.score??5}" data-r="score" aria-label="Score out of 10">
+      <div class="ticks"><span>0</span><span>5</span><span>10</span></div>
+    </div>
+    <div>
+      <div class="field"><label for="rsong">Favorite song</label><input type="text" id="rsong" maxlength="200" data-r="song" value="${esc(d.song)}" placeholder="Track name"></div>
+      <div class="field"><label for="rtext">Review / notes</label><textarea id="rtext" maxlength="4000" data-r="text" placeholder="What did you think?">${esc(d.text)}</textarea></div>
+      <div class="row"><button class="btn y" ${S.busy?'disabled':''}>${has?'Update my rating':'Post my rating'}</button>${bul(k,'s')}<span style="color:var(--mute);font-weight:600">Posting as ${MK[k].n}</span></div>
+    </div>
+  </form>`;
+}
+
+function revCards(a){
+  const rv=reviewsOf(a.id);const me=S.me&&S.me.k;
+  const order=[...M].sort((x,y)=>(rv[y.k]?1:0)-(rv[x.k]?1:0));
+  return`<div class="revs">${order.map(m=>{const r=rv[m.k];
+    if(!r)return`<div class="rv wait"><div class="hd">${bul(m.k,'',true)}<a class="nm" href="#member-${m.k}">${m.n}</a></div><div class="w">${m.k===me?'Your rating goes above':'Still listening…'}</div></div>`;
+    return`<div class="rv"><div class="hd">${bul(m.k,'',true)}<a class="nm" href="#member-${m.k}">${m.n}</a><div class="sc">${fmt(r.score)}<small>/10</small></div></div>
+      ${r.song?`<div class="song">${esc(r.song)}</div>`:''}${r.review?`<p>${esc(r.review)}</p>`:''}</div>`}).join('')}</div>`;
+}
+
+function emptyView(){
+  return`${status()}<div class="empty"><div class="kick"><span class="tag">Week 1</span>Coming soon</div><h1 class="title">No album yet.</h1>
+    <p class="artist" style="color:var(--mute)">${S.admin?'Add the first pick on the Admin page.':'The first pick is coming soon.'}</p>
+    ${S.admin?'<p><a class="btn y" href="#admin">Add the first album</a></p>':''}</div>`;
+}
+
+function weekView(a){
+  if(!a)return S.albums.length?`${status()}<div class="empty"><h1 class="title">Week not found</h1><p><a href="#">Back to this week</a></p></div>`:emptyView();
+  return`${status()}${hero(a)}
+    <div class="band"><h2>Your rating</h2>${S.me?`<span>${MK[S.me.k].n} · <button class="link" style="color:#bdbdb8" data-act="signout">not you?</button></span>`:''}</div>${rateBox(a)}
+    <div class="band"><h2>The reviews</h2><span>${Object.keys(reviewsOf(a.id)).length} of 7 in</span></div>${revCards(a)}`;
+}
+
+function archiveView(){
+  if(!S.albums.length)return emptyView();
+  return`${status()}<h1 class="title" style="margin-bottom:24px">Archive</h1><div class="list">${S.albums.map(a=>{
+    const sc=Object.values(reviewsOf(a.id)).map(r=>r.score);
+    return`<a class="item" href="#week-${esc(a.id)}">${coverHtml(a,'th')}<div><div class="t">${esc(a.title)}</div><div class="s">${esc(a.artist)}${a.year?' · '+esc(a.year):''} · Week ${weekNo(a.id)} ${bul(a.picked_by,'s')}</div></div><div class="n">${fmt(r1(avg(sc)))}<small>${sc.length}/7</small></div></a>`}).join('')}</div>`;
+}
+
+function memberStats(k){
+  const mine=S.albums.map(a=>({a,r:reviewsOf(a.id)[k]})).filter(x=>x.r);
+  const picks=S.albums.filter(a=>a.picked_by===k);
+  const recv=picks.flatMap(a=>Object.entries(reviewsOf(a.id)).filter(([kk])=>kk!==k).map(([,r])=>r.score));
+  return{mine,picks,given:avg(mine.map(x=>x.r.score)),recv:avg(recv)};
+}
+
+function peopleView(){
+  return`${status()}<h1 class="title" style="margin-bottom:24px">Profiles</h1><div class="people">${M.map(m=>{const s=memberStats(m.k);
+    return`<a class="person" href="#member-${m.k}">${bul(m.k,'l')}<h3>${m.n}</h3><div>${s.mine.length} rated · avg ${fmt(r1(s.given))}<br>${s.picks.length} pick${s.picks.length===1?'':'s'}</div></a>`}).join('')}</div>`;
+}
+
+function memberView(k){
+  const m=MK[k];if(!m)return`<h1 class="title">Not found</h1>`;
+  const s=memberStats(k);const top=[...s.mine].sort((x,y)=>y.r.score-x.r.score)[0];const isMe=S.me&&S.me.k===k;
+  return`${status()}<section class="prof">${bul(k,'xl')}<div><div class="kick"><span class="tag" style="background:${m.c};color:${m.t||'#fff'}">${m.n[0]} line</span>${isMe?'That’s you':''}</div><h1 class="title">${m.n}</h1></div></section>
+    <div class="stats">
+      <div><b>${s.mine.length}</b><span>Albums rated</span></div>
+      <div><b>${fmt(r1(s.given))}</b><span>Average score given</span></div>
+      <div><b>${s.picks.length}</b><span>Albums picked</span></div>
+      <div><b>${fmt(r1(s.recv))}</b><span>How the others rated their picks</span></div>
+      <div><i>${top?esc(top.a.title):'–'}</i><span>${top?'Highest rated · '+fmt(top.r.score):'Highest rated'}</span></div>
+    </div>
+    <div class="band"><h2>${m.n}’s ratings</h2></div>
+    ${s.mine.length?`<div class="list">${s.mine.map(({a,r})=>`<a class="item" href="#week-${esc(a.id)}">${coverHtml(a,'th')}<div><div class="t">${esc(a.title)}</div><div class="s">${esc(a.artist)}${r.song?' · ♪ '+esc(r.song):''}</div>${r.review?`<div class="s" style="color:var(--ink);overflow-wrap:anywhere">${esc(r.review.length>160?r.review.slice(0,160)+'…':r.review)}</div>`:''}</div><div class="n">${fmt(r.score)}<small>/10</small></div></a>`).join('')}</div>`:'<div class="note">No ratings yet.</div>'}
+    <div class="band"><h2>${m.n}’s picks</h2></div>
+    ${s.picks.length?`<div class="list">${s.picks.map(a=>{const sc=Object.values(reviewsOf(a.id)).map(r=>r.score);return`<a class="item" href="#week-${esc(a.id)}">${coverHtml(a,'th')}<div><div class="t">${esc(a.title)}</div><div class="s">${esc(a.artist)} · Week ${weekNo(a.id)}</div></div><div class="n">${fmt(r1(avg(sc)))}<small>group</small></div></a>`}).join('')}</div>`:'<div class="note">No picks yet.</div>'}
+    ${isMe?`<div class="band"><h2>Change my PIN</h2></div><form class="panel pin" data-form="mypin" style="margin:0"><div class="field"><label for="np">New PIN</label><input type="password" id="np" inputmode="numeric" autocomplete="new-password" minlength="4" required></div><button class="btn" ${S.busy?'disabled':''}>Change PIN</button></form>`:''}`;
+}
+
+function adminView(){
+  if(!CONFIGURED)return status();
+  if(!S.admin)return`${status()}<h1 class="title" style="margin-bottom:24px">Admin</h1><form class="panel pin" data-form="adminlogin" style="max-width:520px"><div class="field" style="max-width:none"><label for="ap">Admin password</label><input type="password" id="ap" autocomplete="current-password" required></div><button class="btn y" ${S.busy?'disabled':''}>Unlock</button></form>`;
+  if(!S.adm)S.adm={id:null,title:'',artist:'',year:'',week_of:today(),picked_by:'',cover:null,thumb:null};
+  const a=S.adm;const existing=a.id&&S.albums.find(x=>x.id===a.id);
+  const prev={id:a.cover?null:a.id,title:a.title||'Cover',picked_by:a.picked_by,preview:a.cover,thumb:a.thumb||(existing&&existing.thumb)};
+  return`${status()}<div class="row" style="justify-content:space-between;margin-bottom:24px"><h1 class="title">Admin</h1><button class="link" data-act="admin-out">Lock admin</button></div><div class="adm">
+  <form class="panel" data-form="album">
+    <h3>${a.id?'Edit album':'Add this week’s album'}</h3>
+    <div class="field"><label for="ft">Album name</label><input type="text" id="ft" data-f="title" maxlength="200" value="${esc(a.title)}" required></div>
+    <div class="field"><label for="fa">Artist</label><input type="text" id="fa" data-f="artist" maxlength="200" value="${esc(a.artist)}" required></div>
+    <div class="two"><div class="field"><label for="fy">Release year</label><input type="number" id="fy" data-f="year" min="1900" max="2100" value="${esc(a.year)}"></div>
+    <div class="field"><label for="fd">Week of</label><input type="date" id="fd" data-f="week_of" value="${esc(a.week_of)}"></div></div>
+    <div class="field"><label for="fp">Picked by</label><select id="fp" data-f="picked_by"><option value="">Choose…</option>${M.map(m=>`<option value="${m.k}" ${a.picked_by===m.k?'selected':''}>${m.n}</option>`).join('')}</select></div>
+    <div class="field"><label>Album cover</label><div class="drop">${coverHtml(prev,'cover',!!prev.id)}
+      <div><span class="file btn ghost mini">${S.uploading?'Processing…':(a.cover||existing?.thumb)?'Replace image':'Choose image'}<input type="file" accept="image/*" data-up="cover" aria-label="Choose album cover"></span><div style="color:var(--mute);font-size:13px;margin-top:6px">Any image; it’s resized automatically. Square works best.</div></div></div></div>
+    <div class="row"><button class="btn y" ${S.busy||S.uploading?'disabled':''}>${a.id?'Save changes':'Post album'}</button>
+      ${a.id?`<button type="button" class="btn ghost" data-act="cancel-edit">Cancel</button><button type="button" class="btn red" data-act="del-album">${S.confirmDel===a.id?'Tap again to delete':'Delete'}</button>`:''}</div>
+  </form>
+  <div>
+    <div class="panel"><h3>People</h3><div style="color:var(--mute);margin-bottom:6px">Set a photo and a starting PIN (4+ characters) for each person, then text them their PIN.</div>
+    ${M.map(m=>`<div class="mrow">${bul(m.k,'l')}<b>${m.n}</b>
+      <span class="file btn ghost mini">Photo<input type="file" accept="image/*" data-up="av:${m.k}" aria-label="Photo for ${m.n}"></span>
+      ${S.avatars[m.k]?`<button type="button" class="btn ghost mini" data-act="rm-av" data-k="${m.k}">Remove</button>`:''}
+      <input type="text" id="pin-${m.k}" placeholder="New PIN" aria-label="New PIN for ${m.n}" autocomplete="off">
+      <button type="button" class="btn ghost mini" data-act="set-pin" data-k="${m.k}">Set PIN</button></div>`).join('')}</div>
+    <div class="panel" style="margin-top:20px"><h3>All albums</h3>${S.albums.length?`<div class="list">${S.albums.map(x=>`<div class="item">${coverHtml(x,'th')}<div><div class="t">${esc(x.title)}</div><div class="s">Week ${weekNo(x.id)} · ${esc(fmtDate(x.week_of))}</div></div><button type="button" class="btn ghost mini" data-act="edit-album" data-id="${esc(x.id)}">Edit</button></div>`).join('')}</div>`:'<div style="color:var(--mute)">None yet.</div>'}</div>
+    <form class="panel pin" data-form="adminpw" style="margin-top:20px"><div class="field" style="max-width:none"><label for="npw">Change admin password</label><input type="password" id="npw" autocomplete="new-password" minlength="6" required></div><button class="btn ghost">Change</button></form>
+  </div></div>`;
+}
+
+function render(){
+  S.pending=false;nav();
+  const h=location.hash.slice(1);let html,title='AotDub';
+  if(!h){if(S.state==='loading'&&CONFIGURED)return;html=weekView(S.albums[0]);if(S.albums[0])title=S.albums[0].title+' · AotDub'}
+  else if(h.startsWith('week-')){const a=S.albums.find(x=>x.id===h.slice(5));if(!a&&S.state==='loading')return;html=weekView(a);if(a)title=a.title+' · AotDub'}
+  else if(h==='archive'){html=archiveView();title='Archive · AotDub'}
+  else if(h==='people'){html=peopleView();title='Profiles · AotDub'}
+  else if(h.startsWith('member-')){html=memberView(h.slice(7));title=(MK[h.slice(7)]?.n||'Profile')+' · AotDub'}
+  else if(h==='admin'){html=adminView();title='Admin · AotDub'}
+  else html=weekView(S.albums[0]);
+  view.innerHTML=html;document.title=title;
+}
+const editing=()=>{const e=document.activeElement;return e&&view.contains(e)&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)&&e.type!=='file'};
+const schedule=()=>{if(editing())S.pending=true;else render()};
+view.addEventListener('focusout',()=>setTimeout(()=>{if(S.pending&&!editing())render()},0));
+window.addEventListener('hashchange',()=>{S.confirmDel=null;render();window.scrollTo(0,0)});
+
+// ---------- loading ----------
+async function load(){
+  if(!CONFIGURED){S.state='ready';render();return}
+  try{
+    const [albums,reviews,members]=await Promise.all([
+      get('albums?select=id,title,artist,year,week_of,picked_by,thumb,created_at&order=week_of.desc,created_at.desc'),
+      get('reviews?select=album_id,member,score,song,review,updated_at'),
+      get('members?select=key,avatar')]);
+    S.albums=albums;S.reviews=reviews;S.avatars=Object.fromEntries(members.map(m=>[m.key,m.avatar]));S.state='ready';
+  }catch(e){console.error(e);if(S.state!=='ready')S.state='error'}
+  schedule();
+}
+setInterval(()=>{if(!document.hidden)load()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+
+// ---------- events ----------
+view.addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.r){const aid=t.closest('[data-aid]').dataset.aid;const d=draftFor(aid);if(t.dataset.r==='score'){d.score=Number(t.value);$('#rsv').textContent=fmt(d.score)}else d[t.dataset.r]=t.value}
+  if(t.dataset.f&&S.adm)S.adm[t.dataset.f]=t.value;
+});
+view.addEventListener('change',e=>{const t=e.target;if(t.dataset.f&&S.adm){S.adm[t.dataset.f]=t.value;if(t.dataset.f==='picked_by')render()}if(t.dataset.up&&t.files&&t.files[0])onImage(t.dataset.up,t.files[0])});
+view.addEventListener('submit',e=>{e.preventDefault();const f=e.target.dataset.form;
+  if(f==='signin')doSignIn($('#pinin').value);
+  else if(f==='review')saveReview(e.target.dataset.aid);
+  else if(f==='album')saveAlbum();
+  else if(f==='adminlogin')adminLogin($('#ap').value);
+  else if(f==='mypin')changeMyPin($('#np').value);
+  else if(f==='adminpw')changeAdminPw($('#npw').value);
+});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act;
+  if(act==='pick'){S.pick=b.dataset.k;render();setTimeout(()=>{const p=$('#pinin');p&&p.focus()},0)}
+  else if(act==='signout'){S.me=null;S.pick=null;S.drafts={};ls.set('aotdub.me',null);render()}
+  else if(act==='edit-album'){e.preventDefault();const a=S.albums.find(x=>x.id===b.dataset.id);if(a){S.adm={id:a.id,title:a.title||'',artist:a.artist||'',year:a.year??'',week_of:a.week_of||today(),picked_by:a.picked_by||'',cover:null,thumb:null};S.confirmDel=null;if(location.hash!=='#admin')location.hash='admin';else{render();window.scrollTo(0,0)}}}
+  else if(act==='cancel-edit'){S.adm=null;S.confirmDel=null;render()}
+  else if(act==='del-album')delAlbum();
+  else if(act==='rm-av')adminAct(()=>rpc('admin_set_avatar',{p_pass:S.admin,p_member:b.dataset.k,p_avatar:null}),'Photo removed');
+  else if(act==='set-pin'){const k=b.dataset.k;const v=($('#pin-'+k)||{}).value||'';if(v.length<4)return toast('PINs need at least 4 characters');adminAct(()=>rpc('admin_set_pin',{p_pass:S.admin,p_member:k,p_pin:v}),MK[k].n+'’s PIN is set')}
+  else if(act==='admin-out'){S.admin=null;ls.set('aotdub.admin',null);render()}
+});
+
+async function withBusy(fn){if(S.busy)return;S.busy=true;schedule();try{await fn()}catch(e){console.error(e);toast(why(e));if(String(e.message).includes('not admin')){S.admin=null;ls.set('aotdub.admin',null)}}finally{S.busy=false;schedule()}}
+const adminAct=(fn,msg)=>withBusy(async()=>{await fn();toast(msg);await load()});
+
+function doSignIn(pin){const k=S.pick;if(!k)return;withBusy(async()=>{
+  const ok=await rpc('check_pin',{p_member:k,p_pin:pin});
+  if(!ok)return toast('That PIN didn’t work. Ask Luca if you don’t have one yet.');
+  S.me={k,pin};S.pick=null;S.drafts={};ls.set('aotdub.me',S.me);toast('Welcome, '+MK[k].n);
+})}
+
+function saveReview(aid){const d=draftFor(aid);if(d.score==null)return toast('Move the slider to pick a score');
+  withBusy(async()=>{
+    try{await rpc('save_review',{p_member:S.me.k,p_pin:S.me.pin,p_album:aid,p_score:d.score,p_song:String(d.song||'').slice(0,200),p_review:String(d.text||'').slice(0,4000)})}
+    catch(e){if(String(e.message).includes('bad pin')){S.me=null;ls.set('aotdub.me',null);toast('Your PIN changed — sign in again');return}throw e}
+    delete S.drafts[aid];toast('Rating posted');await load();
+  })}
+
+function adminLogin(pass){withBusy(async()=>{
+  const ok=await rpc('admin_login',{p_pass:pass});
+  if(!ok)return toast('Admin password didn’t work');
+  S.admin=pass;ls.set('aotdub.admin',pass);toast('Admin unlocked');
+})}
+
+function changeMyPin(p){if(p.length<4)return toast('PINs need at least 4 characters');withBusy(async()=>{
+  await rpc('change_pin',{p_member:S.me.k,p_old:S.me.pin,p_new:p});S.me={...S.me,pin:p};ls.set('aotdub.me',S.me);toast('PIN changed');
+})}
+
+function changeAdminPw(p){if(p.length<6)return toast('Use at least 6 characters');withBusy(async()=>{
+  await rpc('admin_change_password',{p_pass:S.admin,p_new:p});S.admin=p;ls.set('aotdub.admin',p);toast('Admin password changed');
+})}
+
+function saveAlbum(){const a=S.adm;if(!a)return;
+  if(!a.title.trim()||!a.artist.trim())return toast('Add the album name and artist');
+  if(!a.picked_by)return toast('Choose who picked it');
+  withBusy(async()=>{
+    const y=parseInt(a.year,10);
+    const id=await rpc('admin_save_album',{p_pass:S.admin,p_id:a.id,p_title:a.title.trim(),p_artist:a.artist.trim(),p_year:isNaN(y)?null:y,p_week_of:/^\d{4}-\d{2}-\d{2}$/.test(a.week_of)?a.week_of:today(),p_picked_by:a.picked_by,p_cover:a.cover,p_thumb:a.thumb});
+    if(a.cover)S.covers[id]=a.cover;
+    const was=a.id;S.adm=null;toast(was?'Album updated':'Album posted');await load();location.hash='week-'+id;
+  })}
+
+function delAlbum(){const a=S.adm;if(!a||!a.id)return;
+  if(S.confirmDel!==a.id){S.confirmDel=a.id;render();return}
+  withBusy(async()=>{await rpc('admin_delete_album',{p_pass:S.admin,p_id:a.id});S.adm=null;S.confirmDel=null;toast('Album deleted');await load()})}
+
+// resize any image to a JPEG data URL
+async function toJpeg(file,max,q,square){
+  let src;try{src=await createImageBitmap(file)}catch{src=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)})}
+  const w=src.width,h=src.height;let sx=0,sy=0,sw=w,sh=h;
+  if(square){const s=Math.min(w,h);sx=(w-s)/2;sy=(h-s)/2;sw=sh=s}
+  const sc=Math.min(1,max/Math.max(sw,sh));const c=document.createElement('canvas');c.width=Math.round(sw*sc);c.height=Math.round(sh*sc);
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(src,sx,sy,sw,sh,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',q);
+}
+async function onImage(target,file){
+  if(!file.type.startsWith('image/'))return toast('That isn’t an image');
+  if(!S.admin)return;
+  S.uploading=true;schedule();
+  try{
+    if(target==='cover'){if(!S.adm)return;S.adm.cover=await toJpeg(file,900,.85,true);S.adm.thumb=await toJpeg(file,200,.8,true);toast('Cover ready — post the album to save it')}
+    else{const k=target.slice(3);const av=await toJpeg(file,320,.85,true);S.uploading=false;adminAct(()=>rpc('admin_set_avatar',{p_pass:S.admin,p_member:k,p_avatar:av}),MK[k].n+'’s photo updated')}
+  }catch(e){console.error(e);toast('Couldn’t read that image (HEIC photos may need converting to JPG)')}
+  finally{S.uploading=false;schedule()}
+}
+
+render();load();
+}
+</script>
+</body>
+</html>
