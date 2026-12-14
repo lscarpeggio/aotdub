@@ -16,7 +16,8 @@ create extension if not exists pgcrypto with schema extensions;
 create table if not exists public.members (
   key       text primary key,
   name      text not null,
-  avatar    text           -- small JPEG stored as a data: URL
+  avatar    text,          -- small JPEG stored as a data: URL
+  pin_hash  text           -- bcrypt hash of the 4-digit PIN; never readable from the site
 );
 
 create table if not exists public.albums (
@@ -57,7 +58,8 @@ on conflict (key) do nothing;
 -- ---------- Who can do what --------------------------------------------
 -- Everyone with the link can READ albums, reviews, names and photos.
 -- Nobody can WRITE directly. Every change goes through the functions
--- below. Albums need the admin password; ratings and photos don't.
+-- below. Ratings and photos need that person's PIN; albums need the
+-- admin password.
 
 alter table public.members enable row level security;
 alter table public.albums  enable row level security;
@@ -93,12 +95,46 @@ set search_path = public, extensions as $$
   select public._is_admin(p_pass);
 $$;
 
--- Post or update a rating (no PINs: tapping your name is enough)
+create or replace function public._pin_ok(p_member text, p_pin text)
+returns boolean language sql security definer
+set search_path = public, extensions as $$
+  select exists (select 1 from public.members
+                 where key = p_member and pin_hash is not null
+                   and pin_hash = crypt(coalesce(p_pin, ''), pin_hash));
+$$;
+revoke execute on function public._pin_ok(text, text) from public, anon, authenticated;
+
+-- Has this name chosen a PIN yet?
+create or replace function public.has_pin(p_member text)
+returns boolean language sql security definer
+set search_path = public, extensions as $$
+  select exists (select 1 from public.members where key = p_member and pin_hash is not null);
+$$;
+
+-- Choose a PIN (only works while the name has none)
+create or replace function public.set_pin(p_member text, p_pin text)
+returns boolean language plpgsql security definer
+set search_path = public, extensions as $$
+begin
+  if coalesce(p_pin, '') !~ '^[0-9]{4}$' then raise exception 'pin format'; end if;
+  update public.members set pin_hash = crypt(p_pin, gen_salt('bf'))
+   where key = p_member and pin_hash is null;
+  return found;
+end $$;
+
+create or replace function public.check_pin(p_member text, p_pin text)
+returns boolean language sql security definer
+set search_path = public, extensions as $$
+  select public._pin_ok(p_member, p_pin);
+$$;
+
+-- Post or update your own rating
 create or replace function public.save_review(
-  p_member text, p_album uuid, p_score numeric, p_song text, p_review text)
+  p_member text, p_pin text, p_album uuid, p_score numeric, p_song text, p_review text)
 returns void language plpgsql security definer
 set search_path = public, extensions as $$
 begin
+  if not public._pin_ok(p_member, p_pin) then raise exception 'bad pin'; end if;
   insert into public.reviews (album_id, member, score, song, review, updated_at)
   values (p_album, p_member, p_score,
           nullif(trim(coalesce(p_song, '')), ''),
@@ -108,15 +144,37 @@ begin
         review = excluded.review, updated_at = now();
 end $$;
 
--- Set or remove a profile picture
-create or replace function public.set_avatar(p_member text, p_avatar text)
+-- Set or remove your own profile picture
+create or replace function public.set_avatar(p_member text, p_pin text, p_avatar text)
 returns void language plpgsql security definer
 set search_path = public, extensions as $$
 begin
+  if not public._pin_ok(p_member, p_pin) then raise exception 'bad pin'; end if;
   if p_avatar is not null and (p_avatar not like 'data:image/%' or length(p_avatar) > 400000) then
     raise exception 'bad image';
   end if;
   update public.members set avatar = p_avatar where key = p_member;
+end $$;
+
+-- Admin: set or remove anyone's photo
+create or replace function public.admin_set_avatar(p_pass text, p_member text, p_avatar text)
+returns void language plpgsql security definer
+set search_path = public, extensions as $$
+begin
+  if not public._is_admin(p_pass) then raise exception 'not admin'; end if;
+  if p_avatar is not null and (p_avatar not like 'data:image/%' or length(p_avatar) > 400000) then
+    raise exception 'bad image';
+  end if;
+  update public.members set avatar = p_avatar where key = p_member;
+end $$;
+
+-- Admin: clear someone's PIN so they can choose a new one
+create or replace function public.admin_reset_pin(p_pass text, p_member text)
+returns void language plpgsql security definer
+set search_path = public, extensions as $$
+begin
+  if not public._is_admin(p_pass) then raise exception 'not admin'; end if;
+  update public.members set pin_hash = null where key = p_member;
 end $$;
 
 -- Admin: add or edit an album (pass null cover/thumb to keep the current image)
@@ -170,8 +228,13 @@ end $$;
 
 grant execute on function
   public.admin_login(text),
-  public.save_review(text, uuid, numeric, text, text),
-  public.set_avatar(text, text),
+  public.has_pin(text),
+  public.set_pin(text, text),
+  public.check_pin(text, text),
+  public.save_review(text, text, uuid, numeric, text, text),
+  public.set_avatar(text, text, text),
+  public.admin_set_avatar(text, text, text),
+  public.admin_reset_pin(text, text),
   public.admin_save_album(text, uuid, text, text, int, date, text, text, text),
   public.admin_delete_album(text, uuid),
   public.admin_change_password(text, text)
