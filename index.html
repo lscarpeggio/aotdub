@@ -66,6 +66,7 @@ main.wrap{padding:32px 20px 80px}
 .big small{font-size:.32em;color:var(--mute);letter-spacing:0;font-weight:700}
 input[type=range]{width:100%;height:44px;accent-color:var(--ink);margin-top:10px}
 .ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);font-weight:600}
+.nudge{margin-top:12px}.nudge .btn{flex:1;justify-content:center}
 label{display:block;font-weight:700;font-size:14px;margin:0 0 6px}
 .field{margin-bottom:16px}
 input[type=text],input[type=password],input[type=number],input[type=date],select,textarea{width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:8px;background:var(--bg);min-height:48px}
@@ -279,8 +280,9 @@ function rateBox(a){
     <div>
       <label for="rs">Your score</label>
       <div class="big"><span id="rsv">${fmt(d.score)}</span><small> /10</small></div>
-      <input type="range" id="rs" min="0" max="10" step="0.5" value="${d.score??5}" data-r="score" aria-label="Score out of 10">
+      <input type="range" id="rs" min="0" max="10" step="0.1" value="${d.score??5}" data-r="score" aria-label="Score out of 10">
       <div class="ticks"><span>0</span><span>5</span><span>10</span></div>
+      <div class="row nudge"><button type="button" class="btn ghost mini" data-act="nudge" data-d="-1" aria-label="Lower score by 0.1">−0.1</button><button type="button" class="btn ghost mini" data-act="nudge" data-d="1" aria-label="Raise score by 0.1">+0.1</button></div>
     </div>
     <div>
       <div class="field"><label for="rsong">Favorite song</label><input type="text" id="rsong" maxlength="200" data-r="song" value="${esc(d.song)}" placeholder="Track name"></div>
@@ -412,7 +414,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 
 // ---------- events ----------
 view.addEventListener('input',e=>{const t=e.target;
-  if(t.dataset.r){const aid=t.closest('[data-aid]').dataset.aid;const d=draftFor(aid);if(t.dataset.r==='score'){d.score=Number(t.value);$('#rsv').textContent=fmt(d.score)}else d[t.dataset.r]=t.value}
+  if(t.dataset.r){const aid=t.closest('[data-aid]').dataset.aid;const d=draftFor(aid);if(t.dataset.r==='score'){d.score=Math.round(Number(t.value)*10)/10;$('#rsv').textContent=fmt(d.score)}else d[t.dataset.r]=t.value}
   if(t.dataset.f&&S.adm)S.adm[t.dataset.f]=t.value;
 });
 view.addEventListener('change',e=>{const t=e.target;if(t.dataset.f&&S.adm){S.adm[t.dataset.f]=t.value;if(t.dataset.f==='picked_by')render()}if(t.dataset.up&&t.files&&t.files[0])onImage(t.dataset.up,t.files[0])});
@@ -424,6 +426,7 @@ view.addEventListener('submit',e=>{e.preventDefault();const f=e.target.dataset.f
 });
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act;
   if(act==='pick')signInAs(b.dataset.k);
+  else if(act==='nudge'){const f=b.closest('[data-aid]');const d=draftFor(f.dataset.aid);d.score=Math.min(10,Math.max(0,Math.round(((d.score??5)*10)+Number(b.dataset.d))/10));$('#rs').value=d.score;$('#rsv').textContent=fmt(d.score)}
   else if(act==='skip-photo'){S.onboard=false;ls.set('aotdub.skipphoto.'+S.me.k,true);render();toast('Welcome, '+MK[S.me.k].n)}
   else if(act==='signout'){S.me=null;S.onboard=false;S.drafts={};ls.set('aotdub.me',null);render()}
   else if(act==='edit-album'){e.preventDefault();const a=S.albums.find(x=>x.id===b.dataset.id);if(a){S.adm={id:a.id,title:a.title||'',artist:a.artist||'',year:a.year??'',week_of:a.week_of||today(),picked_by:a.picked_by||'',cover:null,thumb:null};S.confirmDel=null;if(location.hash!=='#admin')location.hash='admin';else{render();window.scrollTo(0,0)}}}
