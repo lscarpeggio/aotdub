@@ -68,7 +68,16 @@ input[type=range]{width:100%;height:44px;accent-color:var(--ink);margin-top:10px
 .ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);font-weight:600}
 .pins{display:flex;gap:12px;flex-wrap:wrap}.pins .field{flex:0 1 220px}
 .pinbox{font-size:28px!important;letter-spacing:.4em;font-weight:800;text-align:center}
-.nudge{margin-top:12px}.nudge .btn{flex:1;justify-content:center}
+.nudge{margin-top:12px}
+.opt{font-weight:500;color:var(--mute);font-size:12px;margin-left:4px}
+.rate.ns #rs{opacity:.4}.rate.ns .clr{visibility:hidden}
+.clr{display:block;margin-top:6px}
+.heart{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:14px;min-height:56px;border-radius:999px;border:2px solid var(--line);background:transparent;font-weight:800;font-size:17px;cursor:pointer}
+.heart .hi{font-size:26px;line-height:1;color:var(--mute)}
+.heart.on{background:#EE352E;border-color:#EE352E;color:#fff}.heart.on .hi{color:#fff}
+.hcount{display:flex;align-items:center;gap:6px;font-size:40px;font-weight:900;color:#EE352E;letter-spacing:-.03em}.hcount span{font-size:.8em}
+.hrt{color:#EE352E;font-size:26px;line-height:1}
+.red{color:#EE352E}.nudge .btn{flex:1;justify-content:center}
 label{display:block;font-weight:700;font-size:14px;margin:0 0 6px}
 .field{margin-bottom:16px}
 input[type=text],input[type=password],input[type=number],input[type=date],select,textarea{width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:8px;background:var(--bg);min-height:48px}
@@ -184,7 +193,7 @@ const CONFIGURED=SUPABASE_URL.startsWith('https://')&&!SUPABASE_KEY.includes('PA
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 
 const S={albums:[],reviews:[],avatars:{},covers:{},state:'loading',
-  me:null,admin:ls.get('aotdub.admin'),drafts:{},adm:null,confirmDel:null,onboard:false,pick:null,pickHasPin:null,confirmReset:null,
+  me:null,admin:ls.get('aotdub.admin'),drafts:{},adm:null,confirmDel:null,onboard:false,pick:null,pickHasPin:null,confirmReset:null,confirmDelRev:null,
   busy:false,pending:false,uploading:false};
 {const me=ls.get('aotdub.me');if(me&&MK[me.k]&&/^\d{4}$/.test(me.pin||''))S.me={k:me.k,pin:me.pin}}
 
@@ -210,14 +219,17 @@ const why=e=>{const m=String(e&&e.message||'');
   if(m.includes('too short'))return'Use at least 6 characters';
   if(m.includes('bad image'))return'That image is too big — try a smaller one';
   if(m.includes('bad pin'))return'That PIN didn’t work';
+  if(m.includes('empty review'))return'Add a score, a heart, a song or a few words first';
   if(m.includes('pin format'))return'Your PIN needs to be exactly 4 digits';
   if(e instanceof TypeError)return'Can’t reach the database right now';
   return'Couldn’t save — try again'};
 
 // ---------- data helpers ----------
 const weekNo=id=>{const c=[...S.albums].sort((a,b)=>(a.week_of||'').localeCompare(b.week_of||'')||(a.created_at||'').localeCompare(b.created_at||''));return c.findIndex(a=>a.id===id)+1};
-const reviewsOf=aid=>{const o={};for(const r of S.reviews)if(r.album_id===aid&&MK[r.member])o[r.member]={...r,score:Number(r.score)};return o};
-const draftFor=aid=>{if(!S.drafts[aid]){const r=S.me&&reviewsOf(aid)[S.me.k];S.drafts[aid]=r?{score:r.score,song:r.song||'',text:r.review||''}:{score:null,song:'',text:''}}return S.drafts[aid]};
+const reviewsOf=aid=>{const o={};for(const r of S.reviews)if(r.album_id===aid&&MK[r.member])o[r.member]={...r,score:r.score==null?null:Number(r.score),heart:!!r.heart};return o};
+const scoresOf=rv=>Object.values(rv).map(r=>r.score).filter(x=>x!=null);
+const heartsOf=rv=>Object.values(rv).filter(r=>r.heart).length;
+const draftFor=aid=>{if(!S.drafts[aid]){const r=S.me&&reviewsOf(aid)[S.me.k];S.drafts[aid]=r?{score:r.score,heart:r.heart,song:r.song||'',text:r.review||''}:{score:null,heart:false,song:'',text:''}}return S.drafts[aid]};
 function ensureCover(id){if(!id||id in S.covers)return;S.covers[id]=null;
   get('albums?id=eq.'+encodeURIComponent(id)+'&select=cover').then(r=>{S.covers[id]=okImg(r[0]&&r[0].cover);schedule()}).catch(()=>{delete S.covers[id]})}
 
@@ -244,7 +256,7 @@ function status(){
 }
 
 function hero(a){
-  const rv=reviewsOf(a.id);const sc=Object.values(rv).map(r=>r.score);const pk=MK[a.picked_by];
+  const rv=reviewsOf(a.id);const sc=scoresOf(rv);const hc=heartsOf(rv);const pk=MK[a.picked_by];
   const i=S.albums.findIndex(x=>x.id===a.id);const older=S.albums[i+1],newer=S.albums[i-1];
   return `<section class="hero">
     ${coverHtml(a,'cover',true)}
@@ -254,7 +266,8 @@ function hero(a){
       <div class="artist">${esc(a.artist)} ${a.year?`<span class="year">· ${esc(a.year)}</span>`:''}</div>
       <div class="meta">
         ${pk?`<div class="picked">${bul(pk.k,'l',true)}<div><small>Picked by</small>${pk.n}</div></div>`:''}
-        <div class="avg"><div class="n">${fmt(r1(avg(sc)))}</div><small>Group average<br>${sc.length} of 7 rated</small></div>
+        <div class="avg"><div class="n">${fmt(r1(avg(sc)))}</div><small>Group average<br>${sc.length} score${sc.length===1?'':'s'} in</small></div>
+        ${hc?`<div class="hcount" title="${hc} heart${hc===1?'':'s'}"><span>♥</span>${hc}</div>`:''}
       </div>
       <div class="pn"><span>${older?`<a href="#week-${esc(older.id)}">← Week ${weekNo(older.id)}</a>`:''}</span><span>${newer?`<a href="#week-${esc(newer.id)}">Week ${weekNo(newer.id)} →</a>`:''}</span></div>
     </div>
@@ -296,18 +309,22 @@ function rateBox(a){
   if(!S.me)return signIn();
   if(S.onboard)return photoPrompt();
   const k=S.me.k;const d=draftFor(a.id);const has=!!reviewsOf(a.id)[k];
-  return`<form class="rate" data-aid="${esc(a.id)}" data-form="review">
+  return`<form class="rate${d.score==null?' ns':''}" data-aid="${esc(a.id)}" data-form="review">
     <div>
-      <label for="rs">Your score</label>
+      <label for="rs">Your score <span class="opt">optional</span></label>
       <div class="big"><span id="rsv">${fmt(d.score)}</span><small> /10</small></div>
       <input type="range" id="rs" min="0" max="10" step="0.1" value="${d.score??5}" data-r="score" aria-label="Score out of 10">
       <div class="ticks"><span>0</span><span>5</span><span>10</span></div>
       <div class="row nudge"><button type="button" class="btn ghost mini" data-act="nudge" data-d="-1" aria-label="Lower score by 0.1">−0.1</button><button type="button" class="btn ghost mini" data-act="nudge" data-d="1" aria-label="Raise score by 0.1">+0.1</button></div>
+      <button type="button" class="link clr" data-act="clear-score">No score</button>
+      <button type="button" class="heart${d.heart?' on':''}" data-act="heart" aria-pressed="${d.heart?'true':'false'}"><span class="hi">♥</span><span class="ht">${d.heart?'Hearted':'Heart this album'}</span></button>
     </div>
     <div>
-      <div class="field"><label for="rsong">Favorite song</label><input type="text" id="rsong" maxlength="200" data-r="song" value="${esc(d.song)}" placeholder="Track name"></div>
-      <div class="field"><label for="rtext">Review / notes</label><textarea id="rtext" maxlength="4000" data-r="text" placeholder="What did you think?">${esc(d.text)}</textarea></div>
-      <div class="row"><button class="btn y" ${S.busy?'disabled':''}>${has?'Update my rating':'Post my rating'}</button>${bul(k,'s')}<span style="color:var(--mute);font-weight:600">Posting as ${MK[k].n}</span></div>
+      <div class="field"><label for="rsong">Favorite song <span class="opt">optional</span></label><input type="text" id="rsong" maxlength="200" data-r="song" value="${esc(d.song)}" placeholder="Track name"></div>
+      <div class="field"><label for="rtext">Review / notes <span class="opt">optional</span></label><textarea id="rtext" maxlength="4000" data-r="text" placeholder="What did you think?">${esc(d.text)}</textarea></div>
+      <div style="color:var(--mute);font-size:14px;margin:-4px 0 14px">Score it, heart it, write about it, or any mix. Just one is fine.</div>
+      <div class="row"><button class="btn y" ${S.busy?'disabled':''}>${has?'Update mine':'Post'}</button>${bul(k,'s')}<span style="color:var(--mute);font-weight:600">Posting as ${MK[k].n}</span>
+      ${has?`<button type="button" class="link" style="margin-left:auto" data-act="del-review">${S.confirmDelRev===a.id?'Tap again to remove':'Remove mine'}</button>`:''}</div>
     </div>
   </form>`;
 }
@@ -317,8 +334,8 @@ function revCards(a){
   const order=[...M].sort((x,y)=>(rv[y.k]?1:0)-(rv[x.k]?1:0));
   return`<div class="revs">${order.map(m=>{const r=rv[m.k];
     if(!r)return`<div class="rv wait"><div class="hd">${bul(m.k,'',true)}<a class="nm" href="#member-${m.k}">${m.n}</a></div><div class="w">${m.k===me?'Your rating goes above':'Still listening…'}</div></div>`;
-    return`<div class="rv"><div class="hd">${bul(m.k,'',true)}<a class="nm" href="#member-${m.k}">${m.n}</a><div class="sc">${fmt(r.score)}<small>/10</small></div></div>
-      ${r.song?`<div class="song">${esc(r.song)}</div>`:''}${r.review?`<p>${esc(r.review)}</p>`:''}</div>`}).join('')}</div>`;
+    return`<div class="rv"><div class="hd">${bul(m.k,'',true)}<a class="nm" href="#member-${m.k}">${m.n}</a>${r.heart?'<span class="hrt" title="Hearted">♥</span>':''}${r.score!=null?`<div class="sc">${fmt(r.score)}<small>/10</small></div>`:''}</div>
+      ${r.song?`<div class="song">${esc(r.song)}</div>`:''}${r.review?`<p>${esc(r.review)}</p>`:''}${r.score==null&&!r.song&&!r.review&&r.heart?'<div class="w">Hearted it</div>':''}</div>`}).join('')}</div>`;
 }
 
 function emptyView(){
@@ -337,37 +354,38 @@ function weekView(a){
 function archiveView(){
   if(!S.albums.length)return emptyView();
   return`${status()}<h1 class="title" style="margin-bottom:24px">Archive</h1><div class="list">${S.albums.map(a=>{
-    const sc=Object.values(reviewsOf(a.id)).map(r=>r.score);
-    return`<a class="item" href="#week-${esc(a.id)}">${coverHtml(a,'th')}<div><div class="t">${esc(a.title)}</div><div class="s">${esc(a.artist)}${a.year?' · '+esc(a.year):''} · Week ${weekNo(a.id)}${MK[a.picked_by]?' · Selected by '+MK[a.picked_by].n:''}</div></div><div class="n">${fmt(r1(avg(sc)))}<small>${sc.length}/7</small></div></a>`}).join('')}</div>`;
+    const rv=reviewsOf(a.id);const sc=scoresOf(rv);const hc=heartsOf(rv);
+    return`<a class="item" href="#week-${esc(a.id)}">${coverHtml(a,'th')}<div><div class="t">${esc(a.title)}</div><div class="s">${esc(a.artist)}${a.year?' · '+esc(a.year):''} · Week ${weekNo(a.id)}${MK[a.picked_by]?' · Selected by '+MK[a.picked_by].n:''}</div></div><div class="n">${fmt(r1(avg(sc)))}<small>${Object.keys(rv).length}/7 in${hc?` · <b class="red">♥ ${hc}</b>`:''}</small></div></a>`}).join('')}</div>`;
 }
 
 function memberStats(k){
   const mine=S.albums.map(a=>({a,r:reviewsOf(a.id)[k]})).filter(x=>x.r);
   const picks=S.albums.filter(a=>a.picked_by===k);
-  const recv=picks.flatMap(a=>Object.entries(reviewsOf(a.id)).filter(([kk])=>kk!==k).map(([,r])=>r.score));
-  return{mine,picks,given:avg(mine.map(x=>x.r.score)),recv:avg(recv)};
+  const recv=picks.flatMap(a=>Object.entries(reviewsOf(a.id)).filter(([kk])=>kk!==k).map(([,r])=>r.score)).filter(x=>x!=null);
+  return{mine,picks,given:avg(mine.map(x=>x.r.score).filter(x=>x!=null)),recv:avg(recv),hearts:mine.filter(x=>x.r.heart).length};
 }
 
 function peopleView(){
   return`${status()}<h1 class="title" style="margin-bottom:24px">Profiles</h1><div class="people">${M.map(m=>{const s=memberStats(m.k);
-    return`<a class="person" href="#member-${m.k}">${bul(m.k,'l')}<h3>${m.n}</h3><div>${s.mine.length} rated · avg ${fmt(r1(s.given))}<br>${s.picks.length} pick${s.picks.length===1?'':'s'}</div></a>`}).join('')}</div>`;
+    return`<a class="person" href="#member-${m.k}">${bul(m.k,'l')}<h3>${m.n}</h3><div>${s.mine.length} reviewed · avg ${fmt(r1(s.given))}${s.hearts?` · <span class="red">♥ ${s.hearts}</span>`:''}<br>${s.picks.length} pick${s.picks.length===1?'':'s'}</div></a>`}).join('')}</div>`;
 }
 
 function memberView(k){
   const m=MK[k];if(!m)return`<h1 class="title">Not found</h1>`;
-  const s=memberStats(k);const top=[...s.mine].sort((x,y)=>y.r.score-x.r.score)[0];const isMe=S.me&&S.me.k===k;
+  const s=memberStats(k);const top=s.mine.filter(x=>x.r.score!=null).sort((x,y)=>y.r.score-x.r.score)[0];const isMe=S.me&&S.me.k===k;
   return`${status()}<section class="prof">${bul(k,'xl')}<div>${isMe?'<div class="kick">That’s you</div>':''}<h1 class="title">${m.n}</h1></div></section>
     <div class="stats">
-      <div><b>${s.mine.length}</b><span>Albums rated</span></div>
+      <div><b>${s.mine.length}</b><span>Albums reviewed</span></div>
+      <div><b class="red">♥ ${s.hearts}</b><span>Albums hearted</span></div>
       <div><b>${fmt(r1(s.given))}</b><span>Average score given</span></div>
       <div><b>${s.picks.length}</b><span>Albums picked</span></div>
       <div><b>${fmt(r1(s.recv))}</b><span>How the others rated their picks</span></div>
       <div><i>${top?esc(top.a.title):'–'}</i><span>${top?'Highest rated · '+fmt(top.r.score):'Highest rated'}</span></div>
     </div>
     <div class="band"><h2>${m.n}’s ratings</h2></div>
-    ${s.mine.length?`<div class="list">${s.mine.map(({a,r})=>`<a class="item" href="#week-${esc(a.id)}">${coverHtml(a,'th')}<div><div class="t">${esc(a.title)}</div><div class="s">${esc(a.artist)}${r.song?' · ♪ '+esc(r.song):''}</div>${r.review?`<div class="s" style="color:var(--ink);overflow-wrap:anywhere">${esc(r.review.length>160?r.review.slice(0,160)+'…':r.review)}</div>`:''}</div><div class="n">${fmt(r.score)}<small>/10</small></div></a>`).join('')}</div>`:'<div class="note">No ratings yet.</div>'}
+    ${s.mine.length?`<div class="list">${s.mine.map(({a,r})=>`<a class="item" href="#week-${esc(a.id)}">${coverHtml(a,'th')}<div><div class="t">${esc(a.title)}</div><div class="s">${esc(a.artist)}${r.song?' · ♪ '+esc(r.song):''}</div>${r.review?`<div class="s" style="color:var(--ink);overflow-wrap:anywhere">${esc(r.review.length>160?r.review.slice(0,160)+'…':r.review)}</div>`:''}</div><div class="n">${r.score!=null?`${fmt(r.score)}<small>/10${r.heart?' · <b class="red">♥</b>':''}</small>`:r.heart?'<span class="red">♥</span>':'–'}</div></a>`).join('')}</div>`:'<div class="note">No ratings yet.</div>'}
     <div class="band"><h2>${m.n}’s picks</h2></div>
-    ${s.picks.length?`<div class="list">${s.picks.map(a=>{const sc=Object.values(reviewsOf(a.id)).map(r=>r.score);return`<a class="item" href="#week-${esc(a.id)}">${coverHtml(a,'th')}<div><div class="t">${esc(a.title)}</div><div class="s">${esc(a.artist)} · Week ${weekNo(a.id)}</div></div><div class="n">${fmt(r1(avg(sc)))}<small>group</small></div></a>`}).join('')}</div>`:'<div class="note">No picks yet.</div>'}
+    ${s.picks.length?`<div class="list">${s.picks.map(a=>{const sc=scoresOf(reviewsOf(a.id));return`<a class="item" href="#week-${esc(a.id)}">${coverHtml(a,'th')}<div><div class="t">${esc(a.title)}</div><div class="s">${esc(a.artist)} · Week ${weekNo(a.id)}</div></div><div class="n">${fmt(r1(avg(sc)))}<small>group</small></div></a>`}).join('')}</div>`:'<div class="note">No picks yet.</div>'}
     ${isMe?`<div class="band"><h2>My profile picture</h2></div><div class="panel row" style="gap:18px">${bul(k,'l')}<span class="file btn ghost">${S.uploading?'Uploading…':S.avatars[k]?'Change photo':'Choose a photo'}<input type="file" accept="image/*" data-up="me" aria-label="Change your profile picture"></span></div>`:''}`;
 }
 
@@ -424,7 +442,7 @@ async function load(){
   try{
     const [albums,reviews,members]=await Promise.all([
       get('albums?select=id,title,artist,year,week_of,picked_by,thumb,created_at&order=week_of.desc,created_at.desc'),
-      get('reviews?select=album_id,member,score,song,review,updated_at'),
+      get('reviews?select=album_id,member,score,heart,song,review,updated_at'),
       get('members?select=key,avatar')]);
     S.albums=albums;S.reviews=reviews;S.avatars=Object.fromEntries(members.map(m=>[m.key,m.avatar]));S.state='ready';
   }catch(e){console.error(e);if(S.state!=='ready')S.state='error'}
@@ -435,7 +453,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 
 // ---------- events ----------
 view.addEventListener('input',e=>{const t=e.target;
-  if(t.dataset.r){const aid=t.closest('[data-aid]').dataset.aid;const d=draftFor(aid);if(t.dataset.r==='score'){d.score=Math.round(Number(t.value)*10)/10;$('#rsv').textContent=fmt(d.score)}else d[t.dataset.r]=t.value}
+  if(t.dataset.r){const aid=t.closest('[data-aid]').dataset.aid;const d=draftFor(aid);if(t.dataset.r==='score'){d.score=Math.round(Number(t.value)*10)/10;$('#rsv').textContent=fmt(d.score);t.closest('form').classList.remove('ns')}else d[t.dataset.r]=t.value}
   if(t.dataset.f&&S.adm)S.adm[t.dataset.f]=t.value;
 });
 view.addEventListener('change',e=>{const t=e.target;if(t.dataset.f&&S.adm){S.adm[t.dataset.f]=t.value;if(t.dataset.f==='picked_by')render()}if(t.dataset.up&&t.files&&t.files[0])onImage(t.dataset.up,t.files[0])});
@@ -451,7 +469,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   if(act==='pick')pickName(b.dataset.k);
   else if(act==='unpick'){S.pick=null;S.pickHasPin=null;render()}
   else if(act==='reset-pin'){const k=b.dataset.k;if(S.confirmReset!==k){S.confirmReset=k;render();return}S.confirmReset=null;adminAct(()=>rpc('admin_reset_pin',{p_pass:S.admin,p_member:k}),MK[k].n+' can choose a new PIN next time they sign in')}
-  else if(act==='nudge'){const f=b.closest('[data-aid]');const d=draftFor(f.dataset.aid);d.score=Math.min(10,Math.max(0,Math.round(((d.score??5)*10)+Number(b.dataset.d))/10));$('#rs').value=d.score;$('#rsv').textContent=fmt(d.score)}
+  else if(act==='nudge'){const f=b.closest('[data-aid]');const d=draftFor(f.dataset.aid);d.score=Math.min(10,Math.max(0,Math.round(((d.score??5)*10)+Number(b.dataset.d))/10));$('#rs').value=d.score;$('#rsv').textContent=fmt(d.score);f.classList.remove('ns')}
+  else if(act==='clear-score'){const f=b.closest('[data-aid]');draftFor(f.dataset.aid).score=null;$('#rsv').textContent=fmt(null);$('#rs').value=5;f.classList.add('ns')}
+  else if(act==='heart'){const d=draftFor(b.closest('[data-aid]').dataset.aid);d.heart=!d.heart;b.classList.toggle('on',d.heart);b.setAttribute('aria-pressed',String(d.heart));b.querySelector('.ht').textContent=d.heart?'Hearted':'Heart this album'}
+  else if(act==='del-review'){const aid=b.closest('[data-aid]').dataset.aid;if(S.confirmDelRev!==aid){S.confirmDelRev=aid;render();return}S.confirmDelRev=null;deleteReview(aid)}
   else if(act==='skip-photo'){S.onboard=false;ls.set('aotdub.skipphoto.'+S.me.k,true);render();toast('Welcome, '+MK[S.me.k].n)}
   else if(act==='signout'){S.me=null;S.pick=null;S.onboard=false;S.drafts={};ls.set('aotdub.me',null);render()}
   else if(act==='edit-album'){e.preventDefault();const a=S.albums.find(x=>x.id===b.dataset.id);if(a){S.adm={id:a.id,title:a.title||'',artist:a.artist||'',year:a.year??'',week_of:a.week_of||today(),picked_by:a.picked_by||'',cover:null,thumb:null};S.confirmDel=null;if(location.hash!=='#admin')location.hash='admin';else{render();window.scrollTo(0,0)}}}
@@ -491,10 +512,14 @@ function doSignIn(pin){const k=S.pick;if(!k)return;
   })}
 function pinFailed(e){if(String(e&&e.message).includes('bad pin')){S.me=null;S.onboard=false;ls.set('aotdub.me',null);toast('Your PIN was reset — sign in again');render();return true}return false}
 
-function saveReview(aid){const d=draftFor(aid);if(d.score==null)return toast('Move the slider to pick a score');
+function saveReview(aid){const d=draftFor(aid);if(d.score==null&&!d.heart&&!String(d.song||'').trim()&&!String(d.text||'').trim())return toast('Add a score, a heart, a song or a few words first');
   withBusy(async()=>{
-    try{await rpc('save_review',{p_member:S.me.k,p_pin:S.me.pin,p_album:aid,p_score:d.score,p_song:String(d.song||'').slice(0,200),p_review:String(d.text||'').slice(0,4000)})}catch(e){if(pinFailed(e))return;throw e}
-    delete S.drafts[aid];toast('Rating posted');await load();
+    try{await rpc('save_review',{p_member:S.me.k,p_pin:S.me.pin,p_album:aid,p_score:d.score,p_heart:!!d.heart,p_song:String(d.song||'').slice(0,200),p_review:String(d.text||'').slice(0,4000)})}catch(e){if(pinFailed(e))return;throw e}
+    delete S.drafts[aid];toast('Posted');await load();
+  })}
+function deleteReview(aid){withBusy(async()=>{
+    try{await rpc('delete_review',{p_member:S.me.k,p_pin:S.me.pin,p_album:aid})}catch(e){if(pinFailed(e))return;throw e}
+    delete S.drafts[aid];toast('Removed');await load();
   })}
 
 function adminLogin(pass){withBusy(async()=>{
