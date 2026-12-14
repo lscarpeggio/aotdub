@@ -151,13 +151,17 @@ footer{color:var(--mute);font-size:14px;padding:30px 0 40px;border-top:1px solid
 <footer class="wrap" id="foot"></footer>
 <div id="toast" role="status" aria-live="polite"></div>
 
+<script src="config.js"></script>
 <script>
 {
 // ===================================================================
 //  1. PASTE YOUR SUPABASE DETAILS HERE (see README.md)
 // ===================================================================
-const SUPABASE_URL = 'https://dwytrksggavroujonoyl.supabase.co';        // e.g. https://abcdefghijkl.supabase.co
-const SUPABASE_KEY = 'sb_publishable_5G3nL42k0IrdBvRiFw1bZw_zLN8syv6';    // starts with sb_publishable_
+//  Your project URL and publishable key live in config.js, next to
+//  this file. (You can also paste them here instead.)
+const CFG = window.AOTDUB_CONFIG || {};
+const SUPABASE_URL = CFG.url || 'PASTE_PROJECT_URL_HERE';     // e.g. https://abcdefghijkl.supabase.co
+const SUPABASE_KEY = CFG.key || 'PASTE_PUBLISHABLE_KEY_HERE'; // starts with sb_publishable_
 // ===================================================================
 
 const M=[
@@ -176,9 +180,9 @@ const CONFIGURED=SUPABASE_URL.startsWith('https://')&&!SUPABASE_KEY.includes('PA
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 
 const S={albums:[],reviews:[],avatars:{},covers:{},state:'loading',
-  me:null,admin:ls.get('aotdub.admin'),drafts:{},adm:null,confirmDel:null,pick:null,
+  me:null,admin:ls.get('aotdub.admin'),drafts:{},adm:null,confirmDel:null,onboard:false,
   busy:false,pending:false,uploading:false};
-{const me=ls.get('aotdub.me');if(me&&MK[me.k]&&typeof me.pin==='string')S.me=me}
+{const me=ls.get('aotdub.me');if(me&&MK[me.k])S.me={k:me.k}}
 
 const $=s=>document.querySelector(s);
 const view=$('#view');
@@ -198,9 +202,8 @@ async function errOf(r){let m='';try{const j=await r.json();m=j.message||''}catc
 async function get(path){const r=await fetch(BASE+'/rest/v1/'+path,{headers:hdrs()});if(!r.ok)throw await errOf(r);return r.json()}
 async function rpc(fn,args){const r=await fetch(BASE+'/rest/v1/rpc/'+fn,{method:'POST',headers:hdrs(),body:JSON.stringify(args)});if(!r.ok)throw await errOf(r);const t=await r.text();return t?JSON.parse(t):null}
 const why=e=>{const m=String(e&&e.message||'');
-  if(m.includes('bad pin'))return'That PIN didn’t work';
   if(m.includes('not admin'))return'Admin password didn’t work';
-  if(m.includes('too short'))return'Too short — use at least 4 characters (6 for the admin password)';
+  if(m.includes('too short'))return'Use at least 6 characters';
   if(m.includes('bad image'))return'That image is too big — try a smaller one';
   if(e instanceof TypeError)return'Can’t reach the database right now';
   return'Couldn’t save — try again'};
@@ -225,11 +228,11 @@ function nav(){
   const cur=h.startsWith('week-')||!h?'home':h.startsWith('member-')?'people':h;
   $('#nav').innerHTML=[['','This week','home'],['archive','Archive','archive'],['people','Profiles','people']].map(([href,l,k])=>`<a href="#${href}" class="${cur===k?'on':''}">${l}</a>`).join('');
   $('#line').innerHTML=M.map(m=>bul(m.k,'',true)).join('');
-  $('#foot').innerHTML=`<div class="row" style="justify-content:space-between">${S.me?`<span>Signed in as ${MK[S.me.k].n} · <button class="link" data-act="signout">Sign out</button></span>`:'<span>One pick a week. Seven ratings.</span>'}<a href="#admin">Admin</a></div>`;
+  $('#foot').innerHTML=`<div class="row" style="justify-content:space-between">${S.me?`<span>Signed in as ${MK[S.me.k].n} · <button class="link" data-act="signout">Switch person</button></span>`:'<span>One pick a week. Seven ratings.</span>'}<a href="#admin">Admin</a></div>`;
 }
 
 function status(){
-  if(!CONFIGURED)return`<div class="note"><b>Almost there.</b> Paste your Supabase project URL and publishable key at the top of <code>index.html</code> (see README.md), then reload.</div>`;
+  if(!CONFIGURED)return`<div class="note"><b>Almost there.</b> Paste your Supabase project URL and publishable key into <code>config.js</code> (see README.md), then reload.</div>`;
   if(S.state==='error')return`<div class="note"><b>Can’t reach the database.</b> If nobody has opened the site in about a week, Supabase may have paused the free project — Luca can restore it from the Supabase dashboard.</div>`;
   return'';
 }
@@ -253,14 +256,23 @@ function hero(a){
 }
 
 function signIn(){
-  return`<div class="panel"><h3>Who are you?</h3><div style="color:var(--mute)">Pick your name and enter your PIN. Luca sets everyone’s first PIN.</div>
-    <div class="claim">${M.map(m=>`<button type="button" data-act="pick" data-k="${m.k}" class="${S.pick===m.k?'on':''}">${bul(m.k)}${m.n}</button>`).join('')}</div>
-    ${S.pick?`<form class="pin" data-form="signin"><div class="field"><label for="pinin">${MK[S.pick].n}’s PIN</label><input type="password" id="pinin" inputmode="numeric" autocomplete="current-password" required></div><button class="btn y" ${S.busy?'disabled':''}>Sign in</button></form>`:''}</div>`;
+  return`<div class="panel"><h3>Who are you?</h3><div style="color:var(--mute)">Tap your name. This device will remember you.</div>
+    <div class="claim">${M.map(m=>`<button type="button" data-act="pick" data-k="${m.k}">${bul(m.k)}${m.n}</button>`).join('')}</div></div>`;
+}
+
+function photoPrompt(){
+  const k=S.me.k;
+  return`<div class="panel"><div class="row" style="gap:22px;align-items:center">${bul(k,'xl')}
+    <div style="flex:1 1 260px"><h3 style="font-size:clamp(28px,4vw,40px);margin-bottom:8px">Welcome, ${MK[k].n}.</h3>
+    <div style="color:var(--mute);margin-bottom:18px">Pick a profile picture. It shows on your reviews, your profile and the top of every page.</div>
+    <div class="row"><span class="file btn y">${S.uploading?'Uploading…':'Choose a photo'}<input type="file" accept="image/*" data-up="me" aria-label="Choose your profile picture"></span>
+    <button type="button" class="btn ghost" data-act="skip-photo">Skip for now</button></div></div></div></div>`;
 }
 
 function rateBox(a){
   if(!CONFIGURED)return'';
   if(!S.me)return signIn();
+  if(S.onboard)return photoPrompt();
   const k=S.me.k;const d=draftFor(a.id);const has=!!reviewsOf(a.id)[k];
   return`<form class="rate" data-aid="${esc(a.id)}" data-form="review">
     <div>
@@ -333,7 +345,7 @@ function memberView(k){
     ${s.mine.length?`<div class="list">${s.mine.map(({a,r})=>`<a class="item" href="#week-${esc(a.id)}">${coverHtml(a,'th')}<div><div class="t">${esc(a.title)}</div><div class="s">${esc(a.artist)}${r.song?' · ♪ '+esc(r.song):''}</div>${r.review?`<div class="s" style="color:var(--ink);overflow-wrap:anywhere">${esc(r.review.length>160?r.review.slice(0,160)+'…':r.review)}</div>`:''}</div><div class="n">${fmt(r.score)}<small>/10</small></div></a>`).join('')}</div>`:'<div class="note">No ratings yet.</div>'}
     <div class="band"><h2>${m.n}’s picks</h2></div>
     ${s.picks.length?`<div class="list">${s.picks.map(a=>{const sc=Object.values(reviewsOf(a.id)).map(r=>r.score);return`<a class="item" href="#week-${esc(a.id)}">${coverHtml(a,'th')}<div><div class="t">${esc(a.title)}</div><div class="s">${esc(a.artist)} · Week ${weekNo(a.id)}</div></div><div class="n">${fmt(r1(avg(sc)))}<small>group</small></div></a>`}).join('')}</div>`:'<div class="note">No picks yet.</div>'}
-    ${isMe?`<div class="band"><h2>Change my PIN</h2></div><form class="panel pin" data-form="mypin" style="margin:0"><div class="field"><label for="np">New PIN</label><input type="password" id="np" inputmode="numeric" autocomplete="new-password" minlength="4" required></div><button class="btn" ${S.busy?'disabled':''}>Change PIN</button></form>`:''}`;
+    ${isMe?`<div class="band"><h2>My profile picture</h2></div><div class="panel row" style="gap:18px">${bul(k,'l')}<span class="file btn ghost">${S.uploading?'Uploading…':S.avatars[k]?'Change photo':'Choose a photo'}<input type="file" accept="image/*" data-up="me" aria-label="Change your profile picture"></span></div>`:''}`;
 }
 
 function adminView(){
@@ -356,12 +368,10 @@ function adminView(){
       ${a.id?`<button type="button" class="btn ghost" data-act="cancel-edit">Cancel</button><button type="button" class="btn red" data-act="del-album">${S.confirmDel===a.id?'Tap again to delete':'Delete'}</button>`:''}</div>
   </form>
   <div>
-    <div class="panel"><h3>People</h3><div style="color:var(--mute);margin-bottom:6px">Set a photo and a starting PIN (4+ characters) for each person, then text them their PIN.</div>
+    <div class="panel"><h3>People</h3><div style="color:var(--mute);margin-bottom:6px">Everyone picks their own photo the first time they sign in, but you can set or remove one here too.</div>
     ${M.map(m=>`<div class="mrow">${bul(m.k,'l')}<b>${m.n}</b>
       <span class="file btn ghost mini">Photo<input type="file" accept="image/*" data-up="av:${m.k}" aria-label="Photo for ${m.n}"></span>
-      ${S.avatars[m.k]?`<button type="button" class="btn ghost mini" data-act="rm-av" data-k="${m.k}">Remove</button>`:''}
-      <input type="text" id="pin-${m.k}" placeholder="New PIN" aria-label="New PIN for ${m.n}" autocomplete="off">
-      <button type="button" class="btn ghost mini" data-act="set-pin" data-k="${m.k}">Set PIN</button></div>`).join('')}</div>
+      ${S.avatars[m.k]?`<button type="button" class="btn ghost mini" data-act="rm-av" data-k="${m.k}">Remove</button>`:''}</div>`).join('')}</div>
     <div class="panel" style="margin-top:20px"><h3>All albums</h3>${S.albums.length?`<div class="list">${S.albums.map(x=>`<div class="item">${coverHtml(x,'th')}<div><div class="t">${esc(x.title)}</div><div class="s">Week ${weekNo(x.id)} · ${esc(fmtDate(x.week_of))}</div></div><button type="button" class="btn ghost mini" data-act="edit-album" data-id="${esc(x.id)}">Edit</button></div>`).join('')}</div>`:'<div style="color:var(--mute)">None yet.</div>'}</div>
     <form class="panel pin" data-form="adminpw" style="margin-top:20px"><div class="field" style="max-width:none"><label for="npw">Change admin password</label><input type="password" id="npw" autocomplete="new-password" minlength="6" required></div><button class="btn ghost">Change</button></form>
   </div></div>`;
@@ -406,37 +416,34 @@ view.addEventListener('input',e=>{const t=e.target;
 });
 view.addEventListener('change',e=>{const t=e.target;if(t.dataset.f&&S.adm){S.adm[t.dataset.f]=t.value;if(t.dataset.f==='picked_by')render()}if(t.dataset.up&&t.files&&t.files[0])onImage(t.dataset.up,t.files[0])});
 view.addEventListener('submit',e=>{e.preventDefault();const f=e.target.dataset.form;
-  if(f==='signin')doSignIn($('#pinin').value);
-  else if(f==='review')saveReview(e.target.dataset.aid);
+  if(f==='review')saveReview(e.target.dataset.aid);
   else if(f==='album')saveAlbum();
   else if(f==='adminlogin')adminLogin($('#ap').value);
-  else if(f==='mypin')changeMyPin($('#np').value);
   else if(f==='adminpw')changeAdminPw($('#npw').value);
 });
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act;
-  if(act==='pick'){S.pick=b.dataset.k;render();setTimeout(()=>{const p=$('#pinin');p&&p.focus()},0)}
-  else if(act==='signout'){S.me=null;S.pick=null;S.drafts={};ls.set('aotdub.me',null);render()}
+  if(act==='pick')signInAs(b.dataset.k);
+  else if(act==='skip-photo'){S.onboard=false;ls.set('aotdub.skipphoto.'+S.me.k,true);render();toast('Welcome, '+MK[S.me.k].n)}
+  else if(act==='signout'){S.me=null;S.onboard=false;S.drafts={};ls.set('aotdub.me',null);render()}
   else if(act==='edit-album'){e.preventDefault();const a=S.albums.find(x=>x.id===b.dataset.id);if(a){S.adm={id:a.id,title:a.title||'',artist:a.artist||'',year:a.year??'',week_of:a.week_of||today(),picked_by:a.picked_by||'',cover:null,thumb:null};S.confirmDel=null;if(location.hash!=='#admin')location.hash='admin';else{render();window.scrollTo(0,0)}}}
   else if(act==='cancel-edit'){S.adm=null;S.confirmDel=null;render()}
   else if(act==='del-album')delAlbum();
-  else if(act==='rm-av')adminAct(()=>rpc('admin_set_avatar',{p_pass:S.admin,p_member:b.dataset.k,p_avatar:null}),'Photo removed');
-  else if(act==='set-pin'){const k=b.dataset.k;const v=($('#pin-'+k)||{}).value||'';if(v.length<4)return toast('PINs need at least 4 characters');adminAct(()=>rpc('admin_set_pin',{p_pass:S.admin,p_member:k,p_pin:v}),MK[k].n+'’s PIN is set')}
+  else if(act==='rm-av')adminAct(()=>rpc('set_avatar',{p_member:b.dataset.k,p_avatar:null}),'Photo removed');
   else if(act==='admin-out'){S.admin=null;ls.set('aotdub.admin',null);render()}
 });
 
-async function withBusy(fn){if(S.busy)return;S.busy=true;schedule();try{await fn()}catch(e){console.error(e);toast(why(e));if(String(e.message).includes('not admin')){S.admin=null;ls.set('aotdub.admin',null)}}finally{S.busy=false;schedule()}}
+async function withBusy(fn){if(S.busy)return;S.busy=true;schedule();try{await fn()}catch(e){console.error(e);toast(why(e));if(String(e&&e.message).includes('not admin')){S.admin=null;ls.set('aotdub.admin',null)}}finally{S.busy=false;schedule()}}
 const adminAct=(fn,msg)=>withBusy(async()=>{await fn();toast(msg);await load()});
 
-function doSignIn(pin){const k=S.pick;if(!k)return;withBusy(async()=>{
-  const ok=await rpc('check_pin',{p_member:k,p_pin:pin});
-  if(!ok)return toast('That PIN didn’t work. Ask Luca if you don’t have one yet.');
-  S.me={k,pin};S.pick=null;S.drafts={};ls.set('aotdub.me',S.me);toast('Welcome, '+MK[k].n);
-})}
+function signInAs(k){if(!MK[k])return;
+  S.me={k};S.drafts={};ls.set('aotdub.me',S.me);
+  S.onboard=!S.avatars[k]&&!ls.get('aotdub.skipphoto.'+k);
+  render();if(!S.onboard)toast('Welcome, '+MK[k].n);
+}
 
 function saveReview(aid){const d=draftFor(aid);if(d.score==null)return toast('Move the slider to pick a score');
   withBusy(async()=>{
-    try{await rpc('save_review',{p_member:S.me.k,p_pin:S.me.pin,p_album:aid,p_score:d.score,p_song:String(d.song||'').slice(0,200),p_review:String(d.text||'').slice(0,4000)})}
-    catch(e){if(String(e.message).includes('bad pin')){S.me=null;ls.set('aotdub.me',null);toast('Your PIN changed — sign in again');return}throw e}
+    await rpc('save_review',{p_member:S.me.k,p_album:aid,p_score:d.score,p_song:String(d.song||'').slice(0,200),p_review:String(d.text||'').slice(0,4000)});
     delete S.drafts[aid];toast('Rating posted');await load();
   })}
 
@@ -444,10 +451,6 @@ function adminLogin(pass){withBusy(async()=>{
   const ok=await rpc('admin_login',{p_pass:pass});
   if(!ok)return toast('Admin password didn’t work');
   S.admin=pass;ls.set('aotdub.admin',pass);toast('Admin unlocked');
-})}
-
-function changeMyPin(p){if(p.length<4)return toast('PINs need at least 4 characters');withBusy(async()=>{
-  await rpc('change_pin',{p_member:S.me.k,p_old:S.me.pin,p_new:p});S.me={...S.me,pin:p};ls.set('aotdub.me',S.me);toast('PIN changed');
 })}
 
 function changeAdminPw(p){if(p.length<6)return toast('Use at least 6 characters');withBusy(async()=>{
@@ -479,11 +482,12 @@ async function toJpeg(file,max,q,square){
 }
 async function onImage(target,file){
   if(!file.type.startsWith('image/'))return toast('That isn’t an image');
-  if(!S.admin)return;
+  if(target!=='me'&&!S.admin)return;
   S.uploading=true;schedule();
   try{
     if(target==='cover'){if(!S.adm)return;S.adm.cover=await toJpeg(file,900,.85,true);S.adm.thumb=await toJpeg(file,200,.8,true);toast('Cover ready — post the album to save it')}
-    else{const k=target.slice(3);const av=await toJpeg(file,320,.85,true);S.uploading=false;adminAct(()=>rpc('admin_set_avatar',{p_pass:S.admin,p_member:k,p_avatar:av}),MK[k].n+'’s photo updated')}
+    else{const k=target==='me'?(S.me&&S.me.k):target.slice(3);if(!k)return;const av=await toJpeg(file,320,.85,true);S.uploading=false;
+      await withBusy(async()=>{await rpc('set_avatar',{p_member:k,p_avatar:av});S.avatars[k]=av;if(target==='me')S.onboard=false;toast(target==='me'?'Looking good, '+MK[k].n:MK[k].n+'’s photo updated');await load()})}
   }catch(e){console.error(e);toast('Couldn’t read that image (HEIC photos may need converting to JPG)')}
   finally{S.uploading=false;schedule()}
 }
