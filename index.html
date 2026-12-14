@@ -338,7 +338,7 @@ function archiveView(){
   if(!S.albums.length)return emptyView();
   return`${status()}<h1 class="title" style="margin-bottom:24px">Archive</h1><div class="list">${S.albums.map(a=>{
     const sc=Object.values(reviewsOf(a.id)).map(r=>r.score);
-    return`<a class="item" href="#week-${esc(a.id)}">${coverHtml(a,'th')}<div><div class="t">${esc(a.title)}</div><div class="s">${esc(a.artist)}${a.year?' · '+esc(a.year):''} · Week ${weekNo(a.id)} ${bul(a.picked_by,'s')}</div></div><div class="n">${fmt(r1(avg(sc)))}<small>${sc.length}/7</small></div></a>`}).join('')}</div>`;
+    return`<a class="item" href="#week-${esc(a.id)}">${coverHtml(a,'th')}<div><div class="t">${esc(a.title)}</div><div class="s">${esc(a.artist)}${a.year?' · '+esc(a.year):''} · Week ${weekNo(a.id)}${MK[a.picked_by]?' · Selected by '+MK[a.picked_by].n:''}</div></div><div class="n">${fmt(r1(avg(sc)))}<small>${sc.length}/7</small></div></a>`}).join('')}</div>`;
 }
 
 function memberStats(k){
