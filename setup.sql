@@ -35,7 +35,7 @@ create table if not exists public.reviews (
   album_id    uuid not null references public.albums(id) on delete cascade,
   member      text not null references public.members(key),
   score       numeric(3,1) not null
-              check (score >= 0 and score <= 10 and score * 2 = floor(score * 2)),
+              check (score >= 0 and score <= 10),
   song        text check (char_length(song)   <= 200),
   review      text check (char_length(review) <= 4000),
   updated_at  timestamptz not null default now(),
