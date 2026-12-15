@@ -73,10 +73,11 @@ input[type=range]{width:100%;height:44px;accent-color:var(--ink);margin-top:10px
 .rate.ns #rs{opacity:.4}.rate.ns .clr{visibility:hidden}
 .clr{display:block;margin-top:6px}
 .heart{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:14px;min-height:56px;border-radius:999px;border:2px solid var(--line);background:transparent;font-weight:800;font-size:17px;cursor:pointer}
-.heart .hi{font-size:26px;line-height:1;color:var(--mute)}
+.heart .hi{font-size:24px;line-height:1;color:var(--mute);display:inline-flex}
 .heart.on{background:#EE352E;border-color:#EE352E;color:#fff}.heart.on .hi{color:#fff}
-.hcount{display:flex;align-items:center;gap:6px;font-size:40px;font-weight:900;color:#EE352E;letter-spacing:-.03em}.hcount span{font-size:.8em}
-.hrt{color:#EE352E;font-size:26px;line-height:1}
+.hcount{display:flex;align-items:center;gap:8px;font-size:40px;font-weight:900;color:#EE352E;letter-spacing:-.03em}.hcount .hsvg{font-size:.85em;vertical-align:0}
+.hrt{color:#EE352E;font-size:28px;line-height:1;display:inline-flex}
+.hsvg{width:1em;height:1em;display:inline-block;vertical-align:-.14em;flex:none}
 .red{color:#EE352E}.nudge .btn{flex:1;justify-content:center}
 label{display:block;font-weight:700;font-size:14px;margin:0 0 6px}
 .field{margin-bottom:16px}
@@ -95,16 +96,36 @@ textarea{min-height:130px;resize:vertical;line-height:1.5}
 .pin .field{margin:0;flex:1 1 180px;max-width:260px}
 
 .revs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px}
-.rv{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px}
-.rv.wait{background:transparent;border-style:dashed}
+.rv{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px}
 .rv .hd{display:flex;align-items:center;gap:12px}
-.rv .hd .nm{font-weight:800;font-size:19px;text-decoration:none;margin-right:auto}
+.rv .who{display:flex;align-items:center;gap:12px;margin-right:auto;text-decoration:none}
+.rv .who .nm{font-weight:800;font-size:20px}
+.rv .scr{display:flex;align-items:center;gap:10px}
 .rv .sc{font-size:40px;font-weight:900;letter-spacing:-.04em;line-height:1}
 .rv .sc small{font-size:15px;color:var(--mute);font-weight:700;letter-spacing:0}
+.rv .body{display:flex;flex-direction:column;gap:12px}
 .rv .song{font-weight:700;font-size:15px;display:flex;gap:8px;align-items:baseline}
 .rv .song::before{content:"♪";color:var(--mute)}
-.rv p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px}
+.rv p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.6}
 .rv .w{color:var(--mute);font-weight:600}
+.waits{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:18px;color:var(--mute);font-weight:600}
+.waits a{display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);font-weight:700}
+.waits a .bul{opacity:.55}
+@media(min-width:900px){
+.revs{grid-template-columns:minmax(0,1fr);gap:18px}
+.rv{display:grid;grid-template-columns:340px minmax(0,1fr);column-gap:48px;padding:30px 36px}
+.rv .hd{display:grid;grid-template-columns:104px auto;column-gap:20px;row-gap:6px;align-items:center;align-self:start;justify-content:start}
+.rv .who{display:contents}
+.rv .who .bul{width:104px;height:104px;font-size:56px;grid-row:1/3}
+.rv .who .nm{font-size:32px;letter-spacing:-.02em;line-height:1.05;align-self:end}
+.rv .scr{grid-column:2;align-self:start}
+.rv .sc{font-size:76px;letter-spacing:-.05em}
+.rv .sc small{font-size:20px}
+.rv .scr .hrt{font-size:38px}
+.rv .body{padding-top:6px;gap:16px}
+.rv .song{font-size:19px}
+.rv p{font-size:19px;line-height:1.65;max-width:68ch}
+}
 
 .list{display:flex;flex-direction:column;border-top:3px solid var(--ink)}
 .item{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);text-decoration:none}
@@ -205,6 +226,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const fmtDate=s=>{if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}/.test(s))return'';const[y,m,d]=s.slice(0,10).split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})};
 const fmt=n=>n==null||isNaN(n)?'–':(Number.isInteger(n)?String(n):n.toFixed(1));
 const r1=x=>x==null?null:Math.round(x*10)/10;
+const HEART='<svg class="hsvg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.2c-.4 0-.8-.1-1.1-.4C6.6 16.3 3 13.1 3 9.3 3 6.6 5.1 4.6 7.6 4.6c1.8 0 3.3 1 4.4 2.5 1.1-1.5 2.6-2.5 4.4-2.5 2.5 0 4.6 2 4.6 4.7 0 3.8-3.6 7-7.9 10.5-.3.3-.7.4-1.1.4z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2800)};
 
@@ -267,7 +289,7 @@ function hero(a){
       <div class="meta">
         ${pk?`<div class="picked">${bul(pk.k,'l',true)}<div><small>Picked by</small>${pk.n}</div></div>`:''}
         <div class="avg"><div class="n">${fmt(r1(avg(sc)))}</div><small>Group average<br>${sc.length} score${sc.length===1?'':'s'} in</small></div>
-        ${hc?`<div class="hcount" title="${hc} heart${hc===1?'':'s'}"><span>♥</span>${hc}</div>`:''}
+        ${hc?`<div class="hcount" title="${hc} heart${hc===1?'':'s'}">${HEART}${hc}</div>`:''}
       </div>
       <div class="pn"><span>${older?`<a href="#week-${esc(older.id)}">← Week ${weekNo(older.id)}</a>`:''}</span><span>${newer?`<a href="#week-${esc(newer.id)}">Week ${weekNo(newer.id)} →</a>`:''}</span></div>
     </div>
@@ -317,7 +339,7 @@ function rateBox(a){
       <div class="ticks"><span>0</span><span>5</span><span>10</span></div>
       <div class="row nudge"><button type="button" class="btn ghost mini" data-act="nudge" data-d="-1" aria-label="Lower score by 0.1">−0.1</button><button type="button" class="btn ghost mini" data-act="nudge" data-d="1" aria-label="Raise score by 0.1">+0.1</button></div>
       <button type="button" class="link clr" data-act="clear-score">No score</button>
-      <button type="button" class="heart${d.heart?' on':''}" data-act="heart" aria-pressed="${d.heart?'true':'false'}"><span class="hi">♥</span><span class="ht">${d.heart?'Hearted':'Heart this album'}</span></button>
+      <button type="button" class="heart${d.heart?' on':''}" data-act="heart" aria-pressed="${d.heart?'true':'false'}"><span class="hi">${HEART}</span><span class="ht">${d.heart?'Hearted':'Heart this album'}</span></button>
     </div>
     <div>
       <div class="field"><label for="rsong">Favorite song <span class="opt">optional</span></label><input type="text" id="rsong" maxlength="200" data-r="song" value="${esc(d.song)}" placeholder="Track name"></div>
@@ -331,11 +353,13 @@ function rateBox(a){
 
 function revCards(a){
   const rv=reviewsOf(a.id);const me=S.me&&S.me.k;
-  const order=[...M].sort((x,y)=>(rv[y.k]?1:0)-(rv[x.k]?1:0));
-  return`<div class="revs">${order.map(m=>{const r=rv[m.k];
-    if(!r)return`<div class="rv wait"><div class="hd">${bul(m.k,'',true)}<a class="nm" href="#member-${m.k}">${m.n}</a></div><div class="w">${m.k===me?'Your rating goes above':'Still listening…'}</div></div>`;
-    return`<div class="rv"><div class="hd">${bul(m.k,'',true)}<a class="nm" href="#member-${m.k}">${m.n}</a>${r.heart?'<span class="hrt" title="Hearted">♥</span>':''}${r.score!=null?`<div class="sc">${fmt(r.score)}<small>/10</small></div>`:''}</div>
-      ${r.song?`<div class="song">${esc(r.song)}</div>`:''}${r.review?`<p>${esc(r.review)}</p>`:''}${r.score==null&&!r.song&&!r.review&&r.heart?'<div class="w">Hearted it</div>':''}</div>`}).join('')}</div>`;
+  const done=M.filter(m=>rv[m.k]),waiting=M.filter(m=>!rv[m.k]);
+  const cards=done.map(m=>{const r=rv[m.k];
+    return`<article class="rv"><div class="hd"><a class="who" href="#member-${m.k}">${bul(m.k)}<span class="nm">${m.n}</span></a>
+      <div class="scr">${r.score!=null?`<div class="sc">${fmt(r.score)}<small>/10</small></div>`:''}${r.heart?`<span class="hrt" title="Hearted">${HEART}</span>`:''}</div></div>
+      <div class="body">${r.song?`<div class="song">${esc(r.song)}</div>`:''}${r.review?`<p>${esc(r.review)}</p>`:''}${r.score==null&&!r.song&&!r.review&&r.heart?'<div class="w">Hearted it</div>':''}</div></article>`}).join('');
+  const wait=waiting.length?`<div class="waits"><span>Still listening:</span>${waiting.map(m=>`<a href="#member-${m.k}">${bul(m.k,'s')}${m.n}${m.k===me?' (you)':''}</a>`).join('')}</div>`:'';
+  return done.length?`<div class="revs">${cards}</div>${wait}`:`<div class="note">No reviews yet.</div>${wait}`;
 }
 
 function emptyView(){
@@ -355,7 +379,7 @@ function archiveView(){
   if(!S.albums.length)return emptyView();
   return`${status()}<h1 class="title" style="margin-bottom:24px">Archive</h1><div class="list">${S.albums.map(a=>{
     const rv=reviewsOf(a.id);const sc=scoresOf(rv);const hc=heartsOf(rv);
-    return`<a class="item" href="#week-${esc(a.id)}">${coverHtml(a,'th')}<div><div class="t">${esc(a.title)}</div><div class="s">${esc(a.artist)}${a.year?' · '+esc(a.year):''} · Week ${weekNo(a.id)}${MK[a.picked_by]?' · Selected by '+MK[a.picked_by].n:''}</div></div><div class="n">${fmt(r1(avg(sc)))}<small>${Object.keys(rv).length}/7 in${hc?` · <b class="red">♥ ${hc}</b>`:''}</small></div></a>`}).join('')}</div>`;
+    return`<a class="item" href="#week-${esc(a.id)}">${coverHtml(a,'th')}<div><div class="t">${esc(a.title)}</div><div class="s">${esc(a.artist)}${a.year?' · '+esc(a.year):''} · Week ${weekNo(a.id)}${MK[a.picked_by]?' · Selected by '+MK[a.picked_by].n:''}</div></div><div class="n">${fmt(r1(avg(sc)))}<small>${Object.keys(rv).length}/7 in${hc?` · <b class="red">${HEART} ${hc}</b>`:''}</small></div></a>`}).join('')}</div>`;
 }
 
 function memberStats(k){
@@ -367,7 +391,7 @@ function memberStats(k){
 
 function peopleView(){
   return`${status()}<h1 class="title" style="margin-bottom:24px">Profiles</h1><div class="people">${M.map(m=>{const s=memberStats(m.k);
-    return`<a class="person" href="#member-${m.k}">${bul(m.k,'l')}<h3>${m.n}</h3><div>${s.mine.length} reviewed · avg ${fmt(r1(s.given))}${s.hearts?` · <span class="red">♥ ${s.hearts}</span>`:''}<br>${s.picks.length} pick${s.picks.length===1?'':'s'}</div></a>`}).join('')}</div>`;
+    return`<a class="person" href="#member-${m.k}">${bul(m.k,'l')}<h3>${m.n}</h3><div>${s.mine.length} reviewed · avg ${fmt(r1(s.given))}${s.hearts?` · <span class="red">${HEART} ${s.hearts}</span>`:''}<br>${s.picks.length} pick${s.picks.length===1?'':'s'}</div></a>`}).join('')}</div>`;
 }
 
 function memberView(k){
@@ -376,14 +400,14 @@ function memberView(k){
   return`${status()}<section class="prof">${bul(k,'xl')}<div>${isMe?'<div class="kick">That’s you</div>':''}<h1 class="title">${m.n}</h1></div></section>
     <div class="stats">
       <div><b>${s.mine.length}</b><span>Albums reviewed</span></div>
-      <div><b class="red">♥ ${s.hearts}</b><span>Albums hearted</span></div>
+      <div><b class="red">${HEART} ${s.hearts}</b><span>Albums hearted</span></div>
       <div><b>${fmt(r1(s.given))}</b><span>Average score given</span></div>
       <div><b>${s.picks.length}</b><span>Albums picked</span></div>
       <div><b>${fmt(r1(s.recv))}</b><span>How the others rated their picks</span></div>
       <div><i>${top?esc(top.a.title):'–'}</i><span>${top?'Highest rated · '+fmt(top.r.score):'Highest rated'}</span></div>
     </div>
     <div class="band"><h2>${m.n}’s ratings</h2></div>
-    ${s.mine.length?`<div class="list">${s.mine.map(({a,r})=>`<a class="item" href="#week-${esc(a.id)}">${coverHtml(a,'th')}<div><div class="t">${esc(a.title)}</div><div class="s">${esc(a.artist)}${r.song?' · ♪ '+esc(r.song):''}</div>${r.review?`<div class="s" style="color:var(--ink);overflow-wrap:anywhere">${esc(r.review.length>160?r.review.slice(0,160)+'…':r.review)}</div>`:''}</div><div class="n">${r.score!=null?`${fmt(r.score)}<small>/10${r.heart?' · <b class="red">♥</b>':''}</small>`:r.heart?'<span class="red">♥</span>':'–'}</div></a>`).join('')}</div>`:'<div class="note">No ratings yet.</div>'}
+    ${s.mine.length?`<div class="list">${s.mine.map(({a,r})=>`<a class="item" href="#week-${esc(a.id)}">${coverHtml(a,'th')}<div><div class="t">${esc(a.title)}</div><div class="s">${esc(a.artist)}${r.song?' · ♪ '+esc(r.song):''}</div>${r.review?`<div class="s" style="color:var(--ink);overflow-wrap:anywhere">${esc(r.review.length>160?r.review.slice(0,160)+'…':r.review)}</div>`:''}</div><div class="n">${r.score!=null?`${fmt(r.score)}<small>/10${r.heart?' · <b class="red">'+HEART+'</b>':''}</small>`:r.heart?'<span class="red">'+HEART+'</span>':'–'}</div></a>`).join('')}</div>`:'<div class="note">No ratings yet.</div>'}
     <div class="band"><h2>${m.n}’s picks</h2></div>
     ${s.picks.length?`<div class="list">${s.picks.map(a=>{const sc=scoresOf(reviewsOf(a.id));return`<a class="item" href="#week-${esc(a.id)}">${coverHtml(a,'th')}<div><div class="t">${esc(a.title)}</div><div class="s">${esc(a.artist)} · Week ${weekNo(a.id)}</div></div><div class="n">${fmt(r1(avg(sc)))}<small>group</small></div></a>`}).join('')}</div>`:'<div class="note">No picks yet.</div>'}
     ${isMe?`<div class="band"><h2>My profile picture</h2></div><div class="panel row" style="gap:18px">${bul(k,'l')}<span class="file btn ghost">${S.uploading?'Uploading…':S.avatars[k]?'Change photo':'Choose a photo'}<input type="file" accept="image/*" data-up="me" aria-label="Change your profile picture"></span></div>`:''}`;
