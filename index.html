@@ -108,23 +108,24 @@ textarea{min-height:130px;resize:vertical;line-height:1.5}
 .rv .song::before{content:"♪";color:var(--mute)}
 .rv p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.6}
 .rv .w{color:var(--mute);font-weight:600}
-.waits{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:18px;color:var(--mute);font-weight:600}
-.waits a{display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);font-weight:700}
-.waits a .bul{opacity:.55}
+.waits{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px;margin-top:14px}
+.wc{display:flex;align-items:center;gap:14px;padding:16px 18px;border:1px dashed var(--line);border-radius:16px;text-decoration:none}
+.wc .nm{font-weight:800;font-size:19px;display:block}
+.wc small{display:block;color:var(--mute);font-weight:600;font-size:14px;margin-top:2px}
 @media(min-width:900px){
 .revs{grid-template-columns:minmax(0,1fr);gap:18px}
-.rv{display:grid;grid-template-columns:340px minmax(0,1fr);column-gap:48px;padding:30px 36px}
-.rv .hd{display:grid;grid-template-columns:104px auto;column-gap:20px;row-gap:6px;align-items:center;align-self:start;justify-content:start}
+.rv{display:grid;grid-template-columns:320px minmax(0,1fr);column-gap:40px;padding:26px 32px}
+.rv .hd{display:grid;grid-template-columns:96px auto;column-gap:20px;row-gap:6px;align-items:center;align-self:start;justify-content:start}
 .rv .who{display:contents}
-.rv .who .bul{width:104px;height:104px;font-size:56px;grid-row:1/3}
-.rv .who .nm{font-size:32px;letter-spacing:-.02em;line-height:1.05;align-self:end}
+.rv .who .bul{width:96px;height:96px;font-size:52px;grid-row:1/3}
+.rv .who .nm{font-size:30px;letter-spacing:-.02em;line-height:1.05;align-self:end}
 .rv .scr{grid-column:2;align-self:start}
-.rv .sc{font-size:76px;letter-spacing:-.05em}
-.rv .sc small{font-size:20px}
-.rv .scr .hrt{font-size:38px}
-.rv .body{padding-top:6px;gap:16px}
-.rv .song{font-size:19px}
-.rv p{font-size:19px;line-height:1.65;max-width:68ch}
+.rv .sc{font-size:66px;letter-spacing:-.05em}
+.rv .sc small{font-size:18px}
+.rv .scr .hrt{font-size:34px}
+.rv .body{padding-top:4px;gap:10px}
+.rv .song{font-size:16px}
+.rv p{font-size:16px;line-height:1.55;max-width:80ch}
 }
 
 .list{display:flex;flex-direction:column;border-top:3px solid var(--ink)}
@@ -358,7 +359,7 @@ function revCards(a){
     return`<article class="rv"><div class="hd"><a class="who" href="#member-${m.k}">${bul(m.k)}<span class="nm">${m.n}</span></a>
       <div class="scr">${r.score!=null?`<div class="sc">${fmt(r.score)}<small>/10</small></div>`:''}${r.heart?`<span class="hrt" title="Hearted">${HEART}</span>`:''}</div></div>
       <div class="body">${r.song?`<div class="song">${esc(r.song)}</div>`:''}${r.review?`<p>${esc(r.review)}</p>`:''}${r.score==null&&!r.song&&!r.review&&r.heart?'<div class="w">Hearted it</div>':''}</div></article>`}).join('');
-  const wait=waiting.length?`<div class="waits"><span>Still listening:</span>${waiting.map(m=>`<a href="#member-${m.k}">${bul(m.k,'s')}${m.n}${m.k===me?' (you)':''}</a>`).join('')}</div>`:'';
+  const wait=waiting.length?`<div class="waits">${waiting.map(m=>`<a class="wc" href="#member-${m.k}">${bul(m.k)}<span><span class="nm">${m.n}</span><small>${m.k===me?'You haven’t reviewed it yet':'Hasn’t reviewed it yet'}</small></span></a>`).join('')}</div>`:'';
   return done.length?`<div class="revs">${cards}</div>${wait}`:`<div class="note">No reviews yet.</div>${wait}`;
 }
 
