@@ -165,6 +165,24 @@ textarea{min-height:130px;resize:vertical;line-height:1.5}
 .mrow input{width:110px;min-height:44px;padding:8px 10px}
 .mini{font-size:14px;padding:8px 14px;min-height:44px}
 footer{color:var(--mute);font-size:14px;padding:30px 0 40px;border-top:1px solid var(--line)}
+.mbox .panel{border:0;background:none;padding:0}
+#modal{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.62);display:grid;place-items:center;padding:16px;overflow:auto}
+#modal[hidden]{display:none}
+body.mopen{overflow:hidden}
+.mbox{position:relative;background:var(--bg);color:var(--ink);border-radius:22px;width:min(580px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:clamp(20px,4vw,34px);box-shadow:0 30px 90px rgba(0,0,0,.5)}
+.mbox.wide{width:min(1000px,100%)}
+.mx{position:absolute;top:12px;right:14px;width:44px;height:44px;border-radius:50%;border:0;background:transparent;font-size:28px;line-height:1;cursor:pointer;color:var(--mute)}
+.mx:hover{background:var(--card)}
+.mh{font-size:clamp(30px,5vw,48px);font-weight:900;letter-spacing:-.04em}
+.msub{color:var(--mute);margin:8px 0 0;max-width:60ch}
+.cuhead{display:flex;gap:20px;align-items:center;margin:22px 0}
+.cuhead .cover{width:clamp(96px,18vw,150px);flex:none;box-shadow:none}
+.cuhead .cover i{font-size:20px;padding:10px}
+.cut{font-size:clamp(24px,3.4vw,36px);font-weight:900;letter-spacing:-.03em}
+.cua{font-weight:700;font-size:18px;margin-top:4px}
+.cup{display:flex;gap:8px;align-items:center;color:var(--mute);font-weight:600;margin-top:8px}
+.dots{display:flex;gap:6px;margin-left:4px}.dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--ink)}
+.mfoot{justify-content:space-between;margin-top:18px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(160%);background:var(--y);color:#111;font-weight:800;padding:14px 22px;border-radius:999px;transition:transform .25s;z-index:9;max-width:calc(100% - 32px);box-shadow:0 8px 30px rgba(0,0,0,.3)}
 #toast:empty{display:none}
 #toast.on{transform:translateX(-50%) translateY(0)}
@@ -184,6 +202,7 @@ footer{color:var(--mute);font-size:14px;padding:30px 0 40px;border-top:1px solid
   <div class="empty"><div class="kick">Loading this week…</div><h1 class="title">AotDub</h1></div>
 </main>
 <footer class="wrap" id="foot"></footer>
+<div id="modal" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js"></script>
@@ -220,7 +239,7 @@ const S={albums:[],reviews:[],avatars:{},covers:{},state:'loading',
 {const me=ls.get('aotdub.me');if(me&&MK[me.k]&&/^\d{4}$/.test(me.pin||''))S.me={k:me.k,pin:me.pin}}
 
 const $=s=>document.querySelector(s);
-const view=$('#view');
+const view=$('#view');const modalEl=$('#modal');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const okImg=s=>typeof s==='string'&&/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(s)?s:'';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -329,22 +348,24 @@ function photoPrompt(){
 
 function rateBox(a){
   if(!CONFIGURED)return'';
-  if(!S.me)return signIn();
-  if(S.onboard)return photoPrompt();
-  const k=S.me.k;const d=draftFor(a.id);const has=!!reviewsOf(a.id)[k];
+  if(!S.me)return`<div class="panel row" style="justify-content:space-between;gap:16px"><div><h3 style="margin:0 0 6px">Sign in to review</h3><div style="color:var(--mute)">Pick your name and enter your 4-digit PIN.</div></div><button type="button" class="btn y" data-act="open-signin">Sign in</button></div>`;
+  return rateForm(a);
+}
+function rateForm(a){
+  const k=S.me.k;const d=draftFor(a.id);const has=!!reviewsOf(a.id)[k];const u=esc(a.id).slice(0,8);
   return`<form class="rate${d.score==null?' ns':''}" data-aid="${esc(a.id)}" data-form="review">
     <div>
-      <label for="rs">Your score <span class="opt">optional</span></label>
-      <div class="big"><span id="rsv">${fmt(d.score)}</span><small> /10</small></div>
-      <input type="range" id="rs" min="0" max="10" step="0.1" value="${d.score??5}" data-r="score" aria-label="Score out of 10">
+      <label for="rs-${u}">Your score <span class="opt">optional</span></label>
+      <div class="big"><span class="rsv">${fmt(d.score)}</span><small> /10</small></div>
+      <input type="range" id="rs-${u}" min="0" max="10" step="0.1" value="${d.score??5}" data-r="score" aria-label="Score out of 10">
       <div class="ticks"><span>0</span><span>5</span><span>10</span></div>
       <div class="row nudge"><button type="button" class="btn ghost mini" data-act="nudge" data-d="-1" aria-label="Lower score by 0.1">−0.1</button><button type="button" class="btn ghost mini" data-act="nudge" data-d="1" aria-label="Raise score by 0.1">+0.1</button></div>
       <button type="button" class="link clr" data-act="clear-score">No score</button>
       <button type="button" class="heart${d.heart?' on':''}" data-act="heart" aria-pressed="${d.heart?'true':'false'}"><span class="hi">${HEART}</span><span class="ht">${d.heart?'Hearted':'Heart this album'}</span></button>
     </div>
     <div>
-      <div class="field"><label for="rsong">Favorite song <span class="opt">optional</span></label><input type="text" id="rsong" maxlength="200" data-r="song" value="${esc(d.song)}" placeholder="Track name"></div>
-      <div class="field"><label for="rtext">Review / notes <span class="opt">optional</span></label><textarea id="rtext" maxlength="4000" data-r="text" placeholder="What did you think?">${esc(d.text)}</textarea></div>
+      <div class="field"><label for="rsong-${u}">Favorite song <span class="opt">optional</span></label><input type="text" id="rsong-${u}" maxlength="200" data-r="song" value="${esc(d.song)}" placeholder="Track name"></div>
+      <div class="field"><label for="rtext-${u}">Review / notes <span class="opt">optional</span></label><textarea id="rtext-${u}" maxlength="4000" data-r="text" placeholder="What did you think?">${esc(d.text)}</textarea></div>
       <div style="color:var(--mute);font-size:14px;margin:-4px 0 14px">Score it, heart it, write about it, or any mix. Just one is fine.</div>
       <div class="row"><button class="btn y" ${S.busy?'disabled':''}>${has?'Update mine':'Post'}</button>${bul(k,'s')}<span style="color:var(--mute);font-weight:600">Posting as ${MK[k].n}</span>
       ${has?`<button type="button" class="link" style="margin-left:auto" data-act="del-review">${S.confirmDelRev===a.id?'Tap again to remove':'Remove mine'}</button>`:''}</div>
@@ -444,8 +465,44 @@ function adminView(){
   </div></div>`;
 }
 
+function modalContent(){
+  if(!CONFIGURED||S.state!=='ready')return'';
+  if(!S.me){if(S.signinOff)return'';return`<div class="mbox" role="dialog" aria-modal="true" aria-label="Sign in"><button type="button" class="mx" data-act="close-signin" aria-label="Close">×</button>
+    <div class="kick" style="margin-bottom:6px">Welcome to AotDub</div>${signIn()}</div>`}
+  if(S.onboard)return`<div class="mbox wide" role="dialog" aria-modal="true" aria-label="Profile picture">${photoPrompt()}</div>`;
+  if(S.cu)return catchup();
+  return'';
+}
+function catchup(){
+  const ids=S.cu.ids,i=S.cu.i,a=S.albums.find(x=>x.id===ids[i]);if(!a){S.cu=null;return''}
+  const n=ids.length,pk=MK[a.picked_by];
+  return`<div class="mbox wide" role="dialog" aria-modal="true" aria-label="Catch up on missed albums">
+    <button type="button" class="mx" data-act="cu-later" aria-label="Skip for now">×</button>
+    <div class="kick"><span class="tag">Catch up</span>${n>1?`Album ${i+1} of ${n}<span class="dots">${ids.map((_,j)=>`<i class="${j===i?'on':''}"></i>`).join('')}</span>`:''}</div>
+    <h2 class="mh">${n===1?'You missed an album':`You missed ${n} albums`}</h2>
+    <p class="msub">Before you jump into this week, add your take on ${n===1?'it':'these'}. Score it, heart it or write a few words. Any one is fine.</p>
+    <div class="cuhead">${coverHtml(a,'cover',true)}<div><div class="kick" style="margin:0 0 6px">Week ${weekNo(a.id)} · ${esc(fmtDate(a.week_of))}</div><div class="cut">${esc(a.title)}</div><div class="cua">${esc(a.artist)}${a.year?` <span class="year">· ${esc(a.year)}</span>`:''}</div>${pk?`<div class="cup">${bul(pk.k,'s')}Selected by ${pk.n}</div>`:''}</div></div>
+    ${rateForm(a)}
+    <div class="row mfoot"><button type="button" class="btn ghost" data-act="cu-skip">Skip this one</button><button type="button" class="link" data-act="cu-later">Skip for now</button></div>
+  </div>`;
+}
+const skipKey=()=>'aotdub.skip.'+S.me.k;
+function missed(){if(!S.me)return[];const k=S.me.k;return S.albums.slice(1).filter(a=>!S.reviews.some(r=>r.album_id===a.id&&r.member===k))}
+function checkCatch(){
+  if(!S.me||S.onboard||S.cu||S.state!=='ready')return;
+  const miss=missed();if(!miss.length)return;
+  const sk=new Set(ls.get(skipKey())||[]);
+  if(miss.some(a=>!sk.has(a.id)))S.cu={ids:miss.map(a=>a.id).reverse(),i:0};
+}
+function cuNext(posted){S.cu.i++;if(S.cu.i>=S.cu.ids.length){S.cu=null;if(posted)toast('All caught up!')}render()}
+function cuSkip(all){if(!S.cu)return;const sk=new Set(ls.get(skipKey())||[]);(all?S.cu.ids.slice(S.cu.i):[S.cu.ids[S.cu.i]]).forEach(x=>sk.add(x));ls.set(skipKey(),[...sk]);if(all){S.cu=null;render()}else cuNext()}
+function renderModal(){
+  const html=modalContent();const box=modalEl.querySelector('.mbox');const st=box?box.scrollTop:0;
+  modalEl.innerHTML=html;modalEl.hidden=!html;document.body.classList.toggle('mopen',!!html);
+  const nb=modalEl.querySelector('.mbox');if(nb&&box)nb.scrollTop=st;
+}
 function render(){
-  S.pending=false;nav();
+  S.pending=false;nav();renderModal();
   const h=location.hash.slice(1);let html,title='AotDub';
   if(!h){if(S.state==='loading'&&CONFIGURED)return;html=weekView(S.albums[0]);if(S.albums[0])title=S.albums[0].title+' · AotDub'}
   else if(h.startsWith('week-')){const a=S.albums.find(x=>x.id===h.slice(5));if(!a&&S.state==='loading')return;html=weekView(a);if(a)title=a.title+' · AotDub'}
@@ -456,9 +513,10 @@ function render(){
   else html=weekView(S.albums[0]);
   view.innerHTML=html;document.title=title;
 }
-const editing=()=>{const e=document.activeElement;return e&&view.contains(e)&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)&&e.type!=='file'};
+const editing=()=>{const e=document.activeElement;return e&&(view.contains(e)||modalEl.contains(e))&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)&&e.type!=='file'};
 const schedule=()=>{if(editing())S.pending=true;else render()};
-view.addEventListener('focusout',()=>setTimeout(()=>{if(S.pending&&!editing())render()},0));
+const on=(ev,fn)=>{view.addEventListener(ev,fn);modalEl.addEventListener(ev,fn)};
+on('focusout',()=>setTimeout(()=>{if(S.pending&&!editing())render()},0));
 window.addEventListener('hashchange',()=>{S.confirmDel=null;render();window.scrollTo(0,0)});
 
 // ---------- loading ----------
@@ -469,23 +527,24 @@ async function load(){
       get('albums?select=id,title,artist,year,week_of,picked_by,thumb,created_at&order=week_of.desc,created_at.desc'),
       get('reviews?select=album_id,member,score,heart,song,review,updated_at'),
       get('members?select=key,avatar')]);
-    S.albums=albums;S.reviews=reviews;S.avatars=Object.fromEntries(members.map(m=>[m.key,m.avatar]));S.state='ready';
+    S.albums=albums;S.reviews=reviews;S.avatars=Object.fromEntries(members.map(m=>[m.key,m.avatar]));S.state='ready';checkCatch();
   }catch(e){console.error(e);if(S.state!=='ready')S.state='error'}
   schedule();
 }
 setInterval(()=>{if(!document.hidden)load()},20000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||modalEl.hidden)return;if(!S.me){S.signinOff=true;S.pick=null;render()}else if(S.cu)cuSkip(true)});
 
 // ---------- events ----------
-view.addEventListener('input',e=>{const t=e.target;
-  if(t.dataset.r){const aid=t.closest('[data-aid]').dataset.aid;const d=draftFor(aid);if(t.dataset.r==='score'){d.score=Math.round(Number(t.value)*10)/10;$('#rsv').textContent=fmt(d.score);t.closest('form').classList.remove('ns')}else d[t.dataset.r]=t.value}
+on('input',e=>{const t=e.target;
+  if(t.dataset.r){const aid=t.closest('[data-aid]').dataset.aid;const d=draftFor(aid);if(t.dataset.r==='score'){d.score=Math.round(Number(t.value)*10)/10;t.closest('form').querySelector('.rsv').textContent=fmt(d.score);t.closest('form').classList.remove('ns')}else d[t.dataset.r]=t.value}
   if(t.dataset.f&&S.adm)S.adm[t.dataset.f]=t.value;
 });
-view.addEventListener('change',e=>{const t=e.target;if(t.dataset.f&&S.adm){S.adm[t.dataset.f]=t.value;if(t.dataset.f==='picked_by')render()}if(t.dataset.up&&t.files&&t.files[0])onImage(t.dataset.up,t.files[0])});
-view.addEventListener('submit',e=>{e.preventDefault();const f=e.target.dataset.form;
+on('change',e=>{const t=e.target;if(t.dataset.f&&S.adm){S.adm[t.dataset.f]=t.value;if(t.dataset.f==='picked_by')render()}if(t.dataset.up&&t.files&&t.files[0])onImage(t.dataset.up,t.files[0])});
+on('submit',e=>{e.preventDefault();const f=e.target.dataset.form;
   if(f==='review')saveReview(e.target.dataset.aid);
-  else if(f==='setpin')doSetPin($('#pin1').value,$('#pin2').value);
-  else if(f==='signin')doSignIn($('#pin1').value);
+  else if(f==='setpin')doSetPin(e.target.querySelector('#pin1').value,e.target.querySelector('#pin2').value);
+  else if(f==='signin')doSignIn(e.target.querySelector('#pin1').value);
   else if(f==='album')saveAlbum();
   else if(f==='adminlogin')adminLogin($('#ap').value);
   else if(f==='adminpw')changeAdminPw($('#npw').value);
@@ -494,12 +553,16 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   if(act==='pick')pickName(b.dataset.k);
   else if(act==='unpick'){S.pick=null;S.pickHasPin=null;render()}
   else if(act==='reset-pin'){const k=b.dataset.k;if(S.confirmReset!==k){S.confirmReset=k;render();return}S.confirmReset=null;adminAct(()=>rpc('admin_reset_pin',{p_pass:S.admin,p_member:k}),MK[k].n+' can choose a new PIN next time they sign in')}
-  else if(act==='nudge'){const f=b.closest('[data-aid]');const d=draftFor(f.dataset.aid);d.score=Math.min(10,Math.max(0,Math.round(((d.score??5)*10)+Number(b.dataset.d))/10));$('#rs').value=d.score;$('#rsv').textContent=fmt(d.score);f.classList.remove('ns')}
-  else if(act==='clear-score'){const f=b.closest('[data-aid]');draftFor(f.dataset.aid).score=null;$('#rsv').textContent=fmt(null);$('#rs').value=5;f.classList.add('ns')}
+  else if(act==='nudge'){const f=b.closest('[data-aid]');const d=draftFor(f.dataset.aid);d.score=Math.min(10,Math.max(0,Math.round(((d.score??5)*10)+Number(b.dataset.d))/10));f.querySelector('[data-r=score]').value=d.score;f.querySelector('.rsv').textContent=fmt(d.score);f.classList.remove('ns')}
+  else if(act==='clear-score'){const f=b.closest('[data-aid]');draftFor(f.dataset.aid).score=null;f.querySelector('.rsv').textContent=fmt(null);f.querySelector('[data-r=score]').value=5;f.classList.add('ns')}
   else if(act==='heart'){const d=draftFor(b.closest('[data-aid]').dataset.aid);d.heart=!d.heart;b.classList.toggle('on',d.heart);b.setAttribute('aria-pressed',String(d.heart));b.querySelector('.ht').textContent=d.heart?'Hearted':'Heart this album'}
   else if(act==='del-review'){const aid=b.closest('[data-aid]').dataset.aid;if(S.confirmDelRev!==aid){S.confirmDelRev=aid;render();return}S.confirmDelRev=null;deleteReview(aid)}
-  else if(act==='skip-photo'){S.onboard=false;ls.set('aotdub.skipphoto.'+S.me.k,true);render();toast('Welcome, '+MK[S.me.k].n)}
-  else if(act==='signout'){S.me=null;S.pick=null;S.onboard=false;S.drafts={};ls.set('aotdub.me',null);render()}
+  else if(act==='skip-photo'){S.onboard=false;ls.set('aotdub.skipphoto.'+S.me.k,true);checkCatch();render();toast('Welcome, '+MK[S.me.k].n)}
+  else if(act==='open-signin'){S.signinOff=false;render()}
+  else if(act==='close-signin'){S.signinOff=true;S.pick=null;S.pickHasPin=null;render()}
+  else if(act==='cu-skip')cuSkip(false);
+  else if(act==='cu-later')cuSkip(true);
+  else if(act==='signout'){S.me=null;S.pick=null;S.onboard=false;S.cu=null;S.signinOff=false;S.drafts={};ls.set('aotdub.me',null);render()}
   else if(act==='edit-album'){e.preventDefault();const a=S.albums.find(x=>x.id===b.dataset.id);if(a){S.adm={id:a.id,title:a.title||'',artist:a.artist||'',year:a.year??'',week_of:a.week_of||today(),picked_by:a.picked_by||'',cover:null,thumb:null};S.confirmDel=null;if(location.hash!=='#admin')location.hash='admin';else{render();window.scrollTo(0,0)}}}
   else if(act==='cancel-edit'){S.adm=null;S.confirmDel=null;render()}
   else if(act==='del-album')delAlbum();
@@ -518,7 +581,7 @@ async function pickName(k){if(!MK[k])return;
 function finishSignIn(k,pin){
   S.me={k,pin};S.pick=null;S.pickHasPin=null;S.drafts={};ls.set('aotdub.me',S.me);
   S.onboard=!S.avatars[k]&&!ls.get('aotdub.skipphoto.'+k);
-  render();if(!S.onboard)toast('Welcome, '+MK[k].n);
+  checkCatch();render();if(!S.onboard)toast('Welcome, '+MK[k].n);
 }
 function doSetPin(a,b){const k=S.pick;if(!k)return;
   if(!/^\d{4}$/.test(a))return toast('Your PIN needs to be exactly 4 digits');
@@ -535,12 +598,12 @@ function doSignIn(pin){const k=S.pick;if(!k)return;
     if(!ok)return toast('That PIN didn’t work. Ask Luca if you forgot it.');
     finishSignIn(k,pin);
   })}
-function pinFailed(e){if(String(e&&e.message).includes('bad pin')){S.me=null;S.onboard=false;ls.set('aotdub.me',null);toast('Your PIN was reset — sign in again');render();return true}return false}
+function pinFailed(e){if(String(e&&e.message).includes('bad pin')){S.me=null;S.onboard=false;S.cu=null;S.signinOff=false;ls.set('aotdub.me',null);toast('Your PIN was reset — sign in again');render();return true}return false}
 
 function saveReview(aid){const d=draftFor(aid);if(d.score==null&&!d.heart&&!String(d.song||'').trim()&&!String(d.text||'').trim())return toast('Add a score, a heart, a song or a few words first');
   withBusy(async()=>{
     try{await rpc('save_review',{p_member:S.me.k,p_pin:S.me.pin,p_album:aid,p_score:d.score,p_heart:!!d.heart,p_song:String(d.song||'').slice(0,200),p_review:String(d.text||'').slice(0,4000)})}catch(e){if(pinFailed(e))return;throw e}
-    delete S.drafts[aid];toast('Posted');await load();
+    delete S.drafts[aid];toast('Posted');await load();if(S.cu&&S.cu.ids[S.cu.i]===aid)cuNext(true);
   })}
 function deleteReview(aid){withBusy(async()=>{
     try{await rpc('delete_review',{p_member:S.me.k,p_pin:S.me.pin,p_album:aid})}catch(e){if(pinFailed(e))return;throw e}
@@ -587,7 +650,7 @@ async function onImage(target,file){
   try{
     if(target==='cover'){if(!S.adm)return;S.adm.cover=await toJpeg(file,900,.85,true);S.adm.thumb=await toJpeg(file,200,.8,true);toast('Cover ready — post the album to save it')}
     else{const k=target==='me'?(S.me&&S.me.k):target.slice(3);if(!k)return;const av=await toJpeg(file,320,.85,true);S.uploading=false;
-      await withBusy(async()=>{try{await (target==='me'?rpc('set_avatar',{p_member:k,p_pin:S.me.pin,p_avatar:av}):rpc('admin_set_avatar',{p_pass:S.admin,p_member:k,p_avatar:av}))}catch(e){if(pinFailed(e))return;throw e}S.avatars[k]=av;if(target==='me')S.onboard=false;toast(target==='me'?'Looking good, '+MK[k].n:MK[k].n+'’s photo updated');await load()})}
+      await withBusy(async()=>{try{await (target==='me'?rpc('set_avatar',{p_member:k,p_pin:S.me.pin,p_avatar:av}):rpc('admin_set_avatar',{p_pass:S.admin,p_member:k,p_avatar:av}))}catch(e){if(pinFailed(e))return;throw e}S.avatars[k]=av;if(target==='me'){S.onboard=false;checkCatch()}toast(target==='me'?'Looking good, '+MK[k].n:MK[k].n+'’s photo updated');await load()})}
   }catch(e){console.error(e);toast('Couldn’t read that image (HEIC photos may need converting to JPG)')}
   finally{S.uploading=false;schedule()}
 }
